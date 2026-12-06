@@ -1,0 +1,43 @@
+# Gradle caches and build output
+.gradle/
+**/build/
+/bin/
+/out/
+*.class
+
+# IDE and local workspace configuration
+/.classpath
+/.project
+/.settings/
+/.idea/
+/.vscode/
+*.iml
+*.ipr
+*.iws
+*.launch
+
+# Local game data and upstream preview images
+/run/
+/.assets/
+
+# Logs and JVM crash dumps
+*.log
+hs_err_pid*
+replay_pid*
+*.hprof
+
+# Packaged build artifacts (keep required build/runtime libraries)
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+!gradle/wrapper/gradle-wrapper.jar
+!libs/lwjgl-platform-2.9.4-nightly-20150209-natives-osx-arm64.jar
+
+# OS files and local environment settings
+.DS_Store
+._*
+Thumbs.db
+.env
+.env.*
