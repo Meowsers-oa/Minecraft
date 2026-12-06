@@ -1,6 +1,7 @@
-package net.meowsers.minecraft.level;
+package net.meowsers.minecraft.render;
 
-import net.meowsers.minecraft.phys.AABB;
+import net.meowsers.minecraft.physics.AABB;
+
 import org.lwjgl.BufferUtils;
 
 import java.nio.FloatBuffer;

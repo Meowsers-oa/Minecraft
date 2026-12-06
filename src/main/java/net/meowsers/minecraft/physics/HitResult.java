@@ -1,4 +1,5 @@
-package net.meowsers.minecraft;
+package net.meowsers.minecraft.physics;
+
 
 public class HitResult {
 
@@ -10,13 +11,13 @@ public class HitResult {
     public int face;
 
     /**
-     * Target tile over mouse
+     * Target block over mouse
      *
-     * @param x    Tile position x
-     * @param y    Tile position y
-     * @param z    Tile position z
+     * @param x    Block position x
+     * @param y    Block position y
+     * @param z    Block position z
      * @param type Type of result
-     * @param face Face id of the tile
+     * @param face Face id of the block
      */
     public HitResult(int x, int y, int z, int type, int face) {
         this.x = x;

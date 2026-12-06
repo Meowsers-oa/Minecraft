@@ -1,4 +1,4 @@
-package net.meowsers.minecraft.phys;
+package net.meowsers.minecraft.physics;
 
 public class AABB {
 

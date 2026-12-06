@@ -1,8 +1,11 @@
-package net.meowsers.minecraft.level;
+package net.meowsers.minecraft.render;
 
-import net.meowsers.minecraft.HitResult;
-import net.meowsers.minecraft.Player;
-import net.meowsers.minecraft.phys.AABB;
+import net.meowsers.minecraft.entity.Player;
+import net.meowsers.minecraft.level.Level;
+import net.meowsers.minecraft.level.LevelListener;
+import net.meowsers.minecraft.physics.AABB;
+import net.meowsers.minecraft.physics.HitResult;
+
 
 import static org.lwjgl.opengl.GL11.*;
 
@@ -31,8 +34,8 @@ public class LevelRenderer implements LevelListener {
 
         // Calculate amount of chunks of level
         this.chunkAmountX = level.width / CHUNK_SIZE;
-        this.chunkAmountY = level.depth / CHUNK_SIZE;
-        this.chunkAmountZ = level.height / CHUNK_SIZE;
+        this.chunkAmountY = level.height / CHUNK_SIZE;
+        this.chunkAmountZ = level.length / CHUNK_SIZE;
 
         // Create chunk array
         this.chunks = new Chunk[this.chunkAmountX * this.chunkAmountY * this.chunkAmountZ];
@@ -53,8 +56,8 @@ public class LevelRenderer implements LevelListener {
 
                     // Check for chunk bounds out of level
                     maxChunkX = Math.min(level.width, maxChunkX);
-                    maxChunkY = Math.min(level.depth, maxChunkY);
-                    maxChunkZ = Math.min(level.height, maxChunkZ);
+                    maxChunkY = Math.min(level.height, maxChunkY);
+                    maxChunkZ = Math.min(level.length, maxChunkZ);
 
                     // Create chunk based on bounds
                     Chunk chunk = new Chunk(level, minChunkX, minChunkY, minChunkZ, maxChunkX, maxChunkY, maxChunkZ);
@@ -132,7 +135,7 @@ public class LevelRenderer implements LevelListener {
     }
 
     /**
-     * Render pick selection face on tile
+     * Render pick selection face on block
      *
      * @param player The player
      */
@@ -158,8 +161,8 @@ public class LevelRenderer implements LevelListener {
                     // Name value z
                     glPushName(z);
 
-                    // Check for solid tile
-                    if (this.level.isSolidTile(x, y, z)) {
+                    // Check for solid block
+                    if (this.level.isSolidBlock(x, y, z)) {
 
                         // Name value type
                         glPushName(0);
@@ -172,7 +175,7 @@ public class LevelRenderer implements LevelListener {
 
                             // Render selection face
                             this.tessellator.init();
-                            Tile.rock.renderFace(this.tessellator, x, y, z, face);
+                            BlockRenderer.renderFace(this.tessellator, x, y, z, face);
                             this.tessellator.flush();
 
                             glPopName();
@@ -200,7 +203,7 @@ public class LevelRenderer implements LevelListener {
 
         // Render face
         this.tessellator.init();
-        Tile.rock.renderFace(this.tessellator, hitResult.x, hitResult.y, hitResult.z, hitResult.face);
+        BlockRenderer.renderFace(this.tessellator, hitResult.x, hitResult.y, hitResult.z, hitResult.face);
         this.tessellator.flush();
 
         // Disable blending
@@ -213,12 +216,12 @@ public class LevelRenderer implements LevelListener {
     }
 
     @Override
-    public void tileChanged(int x, int y, int z) {
+    public void blockChanged(int x, int y, int z) {
         setDirty(x - 1, y - 1, z - 1, x + 1, y + 1, z + 1);
     }
 
     @Override
     public void allChanged() {
-        setDirty(0, 0, 0, this.level.width, this.level.depth, this.level.height);
+        setDirty(0, 0, 0, this.level.width, this.level.height, this.level.length);
     }
 }

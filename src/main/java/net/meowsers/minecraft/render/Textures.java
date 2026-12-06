@@ -1,4 +1,4 @@
-package net.meowsers.minecraft;
+package net.meowsers.minecraft.render;
 
 import org.lwjgl.BufferUtils;
 
