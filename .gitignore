@@ -1,0 +1,48 @@
+# Gradle and Java build output
+/.gradle/
+/build/
+/bin/
+/out/
+/src/main/generated/
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local game data, saves and extracted LWJGL natives
+/run/
+/level.dat
+/level.dat.*
+/natives/
+
+# Eclipse workspace data (keep shared project settings and launch files)
+.metadata/
+.externalToolBuilders/
+.recommenders/
+
+# Other editors
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+*.swo
+*~
+
+# Logs, JVM crash reports and heap dumps
+*.log
+hs_err_pid*
+replay_pid*
+*.hprof
+*.jfr
+
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# macOS and Windows metadata
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini

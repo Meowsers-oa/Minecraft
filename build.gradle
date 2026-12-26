@@ -1,0 +1,55 @@
+plugins {
+    id 'application'
+    id 'eclipse'
+}
+
+group = 'net.meowsers'
+version = 'rd-132211'
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+repositories {
+    maven {
+        url = uri('https://libraries.minecraft.net')
+        metadataSources { artifact() }
+        content { includeModule 'org.lwjgl.lwjgl', 'lwjgl' }
+    }
+    ivy {
+        url = uri('https://github.com/MinecraftMachina/lwjgl/releases/download/2.9.4-20150209-mmachina.2')
+        patternLayout { artifact '[artifact]-[revision]-[classifier].[ext]' }
+        metadataSources { artifact() }
+        content { includeModule 'org.lwjgl.lwjgl', 'lwjgl-platform' }
+    }
+    mavenCentral()
+}
+
+configurations { natives }
+
+def lwjglVersion = '2.9.4-nightly-20150209'
+
+dependencies {
+    implementation "org.lwjgl.lwjgl:lwjgl:${lwjglVersion}@jar"
+    natives "org.lwjgl.lwjgl:lwjgl-platform:${lwjglVersion}:natives-osx@jar"
+}
+
+application {
+    mainClass = 'net.meowsers.minecraft.Minecraft'
+    applicationDefaultJvmArgs = ['-Djava.library.path=natives']
+}
+
+tasks.named('run') {
+    workingDir = file('run')
+    dependsOn 'prepareRun'
+}
+
+eclipse {
+    synchronizationTasks 'prepareRun'
+}
+
+tasks.register('prepareRun', Copy) {
+    from { zipTree(configurations.natives.singleFile) }
+    include '*.dylib'
+    into 'run/natives'
+}
