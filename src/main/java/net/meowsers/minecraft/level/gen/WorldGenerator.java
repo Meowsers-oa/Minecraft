@@ -11,6 +11,8 @@ public class WorldGenerator {
 
 	private PerlinNoise terrainNoise;
 	private PerlinNoise mountainNoise;
+	private PerlinNoise warpX;
+	private PerlinNoise warpZ;
 	
 	public void generate(Level level, long seed) {
 		this.seed = seed;
@@ -20,6 +22,8 @@ public class WorldGenerator {
 		
 		this.terrainNoise = new PerlinNoise(seed, 72, 3);
 		this.mountainNoise = new PerlinNoise(seed + 1, 128, 2);
+		this.warpX = new PerlinNoise(seed + 2, 48, 2);
+		this.warpZ = new PerlinNoise(seed + 3, 48, 2);
 		
 		terrainPass();
 		
@@ -28,8 +32,11 @@ public class WorldGenerator {
 	private void terrainPass() {
 		for(int x = 0; x < level.width; x++) {
 			for(int z = 0; z < level.depth; z++) {
+
+				float offsetX = (float) warpX.sample(x, z) * 15;
+				float offsetZ = (float) warpZ.sample(x, z) * 15;
 				
-				float terrain = (float) terrainNoise.sample(x, z);
+				float terrain = (float) terrainNoise.sample(x + offsetX, z + offsetZ);
 				float mountain = (float) mountainNoise.sample(x, z);
 				mountain = Math.clamp(mountain * 5f, 0f, 1f);
 				
