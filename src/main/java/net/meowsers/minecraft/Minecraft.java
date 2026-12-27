@@ -220,19 +220,19 @@ public class Minecraft implements Runnable {
 
         setupCamera(partialTicks);
 
-        glEnable(GL_FOG);
-        glFogi(GL_FOG_MODE, GL_LINEAR);
-        glFogf(GL_FOG_START, -10);
-        glFogf(GL_FOG_END, 20);
-        glFog(GL_FOG_COLOR, this.fogColor);
-        glDisable(GL_FOG);
+//        glEnable(GL_FOG);
+//        glFogi(GL_FOG_MODE, GL_LINEAR);
+//        glFogf(GL_FOG_START, -10);
+//        glFogf(GL_FOG_END, 20);
+//        glFog(GL_FOG_COLOR, this.fogColor);
+//        glDisable(GL_FOG);
 
         glEnable(GL_ALPHA_TEST);
         glAlphaFunc(GL_GREATER, 0f);
 
         this.levelRenderer.render(0);
 
-        glEnable(GL_FOG);
+//        glEnable(GL_FOG);
 
         this.levelRenderer.render(1);
 
@@ -243,7 +243,7 @@ public class Minecraft implements Runnable {
             this.levelRenderer.renderHit(this.hitResult);
         }
 
-        glDisable(GL_FOG);
+//        glDisable(GL_FOG);
 
         Gui.render(width, height, player);
         Display.update(false);
