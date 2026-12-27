@@ -2,32 +2,83 @@ package net.meowsers.minecraft.level;
 
 import net.meowsers.minecraft.render.Tessellator;
 
-public class Tile {
+public class Block {
+	private final int id;
+	private final int texId;
+	private int endTexId;
+	private final String name;
 
-    public static Tile grass = new Tile(0);
-    public static Tile rock = new Tile(1);
+	private int tint = 0xffffff;
+	private boolean transparent = false;
+	private boolean crossTex = false;
 
-    private final int textureId;
+	public Block(int id, int texId, String name) {
+		this.id = id;
+		this.texId = texId;
+		this.endTexId = texId;
+		this.name = name;
+	}
 
-    public Tile(int textureId) {
-        this.textureId = textureId;
+	public int id() { return this.id; }
+	public int texId() { return this.texId; }
+	public int endTexId() { return this.endTexId; }
+	public int getTint() { return this.tint; }
+	public String name() { return this.name; }
+
+	public Block ends(int texId) { this.endTexId = texId; return this; }
+	public Block tint(int tint) { this.tint = tint; return this; }
+
+	public Block transparent() { this.transparent = true; return this; }
+	public boolean isTransparent() { return this.transparent; }
+
+	public Block cross() { this.crossTex = true; return transparent(); }
+	public boolean isCross() { return this.crossTex; }
+
+	private void color(Tessellator tessellator, float brightness) {
+		float red = (tint >> 16 & 255) / 255f;
+		float green = (tint >> 8 & 255) / 255f;
+		float blue = (tint & 255) / 255f;
+
+		tessellator.color(red * brightness, green * brightness, blue * brightness);
+	}
+
+    private void plantFace(Tessellator t, int x0, int z0, int x1, int z1, int y) {
+        float u = (texId() % 16) / 16f;
+        float v = (texId() / 16) / 16f;
+        float size = 1f / 16;
+
+        t.texture(u, v);
+        t.vertex(x0, y + 1, z0);
+        t.texture(u, v + size);
+        t.vertex(x0, y, z0);
+        t.texture(u + size, v + size);
+        t.vertex(x1, y, z1);
+        t.texture(u + size, v);
+        t.vertex(x1, y + 1, z1);
     }
 
-    /**
-     * Render a tile at the given position
-     *
-     * @param tessellator Tessellator for rendering
-     * @param level       Level to check for surrounding tiles
-     * @param layer       The layer which decides if it's a shadow or not
-     * @param x           Tile position x
-     * @param y           Tile position y
-     * @param z           Tile position z
-     */
+    public void renderCross(Tessellator tessellator, int x, int y, int z) {
+        // Both sides of each diagonal are visible.
+        plantFace(tessellator, x, z, x + 1, z + 1, y);
+        plantFace(tessellator, x + 1, z + 1, x, z, y);
+        plantFace(tessellator, x, z + 1, x + 1, z, y);
+        plantFace(tessellator, x + 1, z, x, z + 1, y);
+    }
+
     public void render(Tessellator tessellator, Level level, int layer, int x, int y, int z) {
-        float minU = this.textureId / 16.0F;
-        float maxU = minU + 16 / 256F;
-        float minV = 0.0F;
-        float maxV = minV + 16 / 256F;
+        boolean shadow = layer == 1;
+        if(isCross()) {
+            float brightness = level.getBrightness(x, y, z);
+            if(shadow != (brightness < 1f)) return;
+            color(tessellator, brightness);
+            renderCross(tessellator, x, y, z);
+            return;
+        }
+
+        float minU = (endTexId % 16) / 16f;
+        float maxU = minU + 1f / 16;
+        float minV = (endTexId / 16) / 16f;
+        float maxV = minV + 1f / 16;
 
         float shadeX = 0.6f;
         float shadeY = 1.0f;
@@ -40,14 +91,13 @@ public class Tile {
         float minZ = z + 0.0F;
         float maxZ = z + 1.0F;
 
+        // Layer 0 draws lit faces, layer 1 draws faces in shadow.
         // Render bottom face
-        if (!level.isSolidTile(x, y - 1, z)) {
-            // Get the brightness of the tile below
+        if (level.blockAt(x, y - 1, z).isTransparent()) {
             float brightness = level.getBrightness(x, y - 1, z) * shadeY;
 
-            // Don't render face if both conditions are the same (isShadowLayer != isFullBrightness)
-            if (layer == 1 ^ brightness == shadeY) {
-                tessellator.color(brightness, brightness, brightness);
+            if (shadow == (brightness < shadeY)) {
+                color(tessellator, brightness);
                 tessellator.texture(minU, maxV);
                 tessellator.vertex(minX, minY, maxZ);
                 tessellator.texture(minU, minV);
@@ -60,13 +110,11 @@ public class Tile {
         }
 
         // Render top face
-        if (!level.isSolidTile(x, y + 1, z)) {
-            // Get the brightness of the tile above
+        if (level.blockAt(x, y + 1, z).isTransparent()) {
             float brightness = level.getBrightness(x, y + 1, z) * shadeY;
 
-            // Don't render face if both conditions are the same (isShadowLayer != isFullBrightness)
-            if (layer == 1 ^ brightness == shadeY) {
-                tessellator.color(brightness, brightness, brightness);
+            if (shadow == (brightness < shadeY)) {
+                color(tessellator, brightness);
                 tessellator.texture(maxU, maxV);
                 tessellator.vertex(maxX, maxY, maxZ);
                 tessellator.texture(maxU, minV);
@@ -78,14 +126,17 @@ public class Tile {
             }
         }
 
+        minU = (texId % 16) / 16f;
+        maxU = minU + 1f / 16;
+        minV = (texId / 16) / 16f;
+        maxV = minV + 1f / 16;
+
         // Render side faces Z
-        if (!level.isSolidTile(x, y, z - 1)) {
-            // Get the brightness of the tile next to it
+        if (level.blockAt(x, y, z - 1).isTransparent()) {
             float brightness = level.getBrightness(x, y, z - 1) * shadeZ;
 
-            // Don't render face if both conditions are the same (isShadowLayer != isFullBrightness)
-            if (layer == 1 ^ brightness == shadeZ) {
-                tessellator.color(brightness, brightness, brightness);
+            if (shadow == (brightness < shadeZ)) {
+                color(tessellator, brightness);
                 tessellator.texture(maxU, minV);
                 tessellator.vertex(minX, maxY, minZ);
                 tessellator.texture(minU, minV);
@@ -96,13 +147,11 @@ public class Tile {
                 tessellator.vertex(minX, minY, minZ);
             }
         }
-        if (!level.isSolidTile(x, y, z + 1)) {
-            // Get the brightness of the tile next to it
+        if (level.blockAt(x, y, z + 1).isTransparent()) {
             float brightness = level.getBrightness(x, y, z + 1) * shadeZ;
 
-            // Don't render face if both conditions are the same (isShadowLayer != isFullBrightness)
-            if (layer == 1 ^ brightness == shadeZ) {
-                tessellator.color(brightness, brightness, brightness);
+            if (shadow == (brightness < shadeZ)) {
+                color(tessellator, brightness);
                 tessellator.texture(minU, minV);
                 tessellator.vertex(minX, maxY, maxZ);
                 tessellator.texture(minU, maxV);
@@ -115,13 +164,11 @@ public class Tile {
         }
 
         // Render side faces X
-        if (!level.isSolidTile(x - 1, y, z)) {
-            // Get the brightness of the tile next to it
+        if (level.blockAt(x - 1, y, z).isTransparent()) {
             float brightness = level.getBrightness(x - 1, y, z) * shadeX;
 
-            // Don't render face if both conditions are the same (isShadowLayer != isFullBrightness)
-            if (layer == 1 ^ brightness == shadeX) {
-                tessellator.color(brightness, brightness, brightness);
+            if (shadow == (brightness < shadeX)) {
+                color(tessellator, brightness);
                 tessellator.texture(maxU, minV);
                 tessellator.vertex(minX, maxY, maxZ);
                 tessellator.texture(minU, minV);
@@ -132,13 +179,11 @@ public class Tile {
                 tessellator.vertex(minX, minY, maxZ);
             }
         }
-        if (!level.isSolidTile(x + 1, y, z)) {
-            // Get the brightness of the tile next to it
+        if (level.blockAt(x + 1, y, z).isTransparent()) {
             float brightness = level.getBrightness(x + 1, y, z) * shadeX;
 
-            // Don't render face if both conditions are the same (isShadowLayer != isFullBrightness)
-            if (layer == 1 ^ brightness == shadeX) {
-                tessellator.color(brightness, brightness, brightness);
+            if (shadow == (brightness < shadeX)) {
+                color(tessellator, brightness);
                 tessellator.texture(minU, maxV);
                 tessellator.vertex(maxX, minY, maxZ);
                 tessellator.texture(maxU, maxV);
@@ -151,15 +196,7 @@ public class Tile {
         }
     }
 
-    /**
-     * Render the single face of a tile
-     *
-     * @param tessellator Tessellator for rendering
-     * @param x Tile position x
-     * @param y Tile position y
-     * @param z Tile position z
-     * @param face Face id (0:Top, 1:Bottom, ...)
-     */
+
     public void renderFace(Tessellator tessellator, int x, int y, int z, int face) {
         float minX = x + 0.0f;
         float maxX = x + 1.0f;

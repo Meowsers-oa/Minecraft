@@ -1,10 +1,13 @@
 package net.meowsers.minecraft.entity;
 
+import net.meowsers.minecraft.level.Block;
+import net.meowsers.minecraft.level.Blocks;
 import net.meowsers.minecraft.level.Level;
+import net.meowsers.minecraft.physics.HitResult;
 import net.meowsers.minecraft.physics.AABB;
 
 import org.lwjgl.input.Keyboard;
-
+import org.lwjgl.input.Mouse;
 
 import java.util.List;
 
@@ -18,29 +21,19 @@ public class Player {
     public float xRotation, yRotation;
 
     private boolean onGround;
+    private boolean debug;
+    public static final int PAGE_SIZE = 5;
+    private Block selectedBlock = Blocks.STONE;
 
     public AABB boundingBox;
 
-    /**
-     * The player that is controlling the camera of the game
-     *
-     * @param level Level of the player
-     */
     public Player(Level level) {
         this.level = level;
 
         resetPosition();
     }
 
-    /**
-     * Set the player to a specific location
-     *
-     * @param x Position x
-     * @param y Position y
-     * @param z Position z
-     */
     private void setPosition(float x, float y, float z) {
-        // Set the position of the player
         this.x = x;
         this.y = y;
         this.z = z;
@@ -49,29 +42,17 @@ public class Player {
         float width = 0.3F;
         float height = 0.9F;
 
-        // Set the position of the bounding box
-        this.boundingBox = new AABB(x - width, y - height,
-                z - width, x + width,
-                y + height, z + width);
+        this.boundingBox = new AABB(x - width, y - height, z - width, x + width, y + height, z + width);
     }
 
-    /**
-     * Reset the position of the player to a random location on the level
-     */
     private void resetPosition() {
         float x = (float) Math.random() * this.level.width;
-        float y = (float) (this.level.depth + 3);
-        float z = (float) Math.random() * this.level.height;
+        float y = (float) (this.level.height + 3);
+        float z = (float) Math.random() * this.level.depth;
 
         setPosition(x, y, z);
     }
 
-    /**
-     * Turn the camera using motion yaw and pitch
-     *
-     * @param x Rotate the camera using yaw
-     * @param y Rotate the camera using pitch
-     */
     public void turn(float x, float y) {
         this.yRotation += x * 0.15F;
         this.xRotation -= y * 0.15F;
@@ -81,8 +62,70 @@ public class Player {
         this.xRotation = Math.min(90.0F, this.xRotation);
     }
 
+    public void handleInput() {
+        turn(Mouse.getDX(), Mouse.getDY());
+        while(Keyboard.next()) {
+            if(Keyboard.getEventKeyState() && !Keyboard.isRepeatEvent()) handleKeyPress(Keyboard.getEventKey());
+        }
+    }
+
+    public void handleKeyPress(int key) {
+        if(key == Keyboard.KEY_RETURN) level.save();
+        if(key == Keyboard.KEY_G) debug = !debug;
+
+        // LWJGL numbers the top row consecutively from 1 through 0 and minus.
+        if(key >= Keyboard.KEY_1 && key <= Keyboard.KEY_MINUS) selectedBlock = Blocks.fromId(key - Keyboard.KEY_1 + 1);
+    }
+
+    public int getSelectedSlot() {
+        return (selectedBlock.id() - 1) % PAGE_SIZE + 1;
+    }
+
+    public Block getBlockInSlot(int slot) {
+        int pageStart = selectedBlock.id() - getSelectedSlot();
+        return Blocks.fromId(pageStart + slot);
+    }
+
+    public void scroll(int wheel) {
+        int count = Blocks.count() - 1;
+        int slot = selectedBlock.id() - Integer.signum(wheel);
+        if (slot < 1) slot = count;
+        if (slot > count) slot = 1;
+        selectedBlock = Blocks.fromId(slot);
+    }
+
+    public void handleMouse(HitResult hit) {
+        while(Mouse.next()) {
+            int wheel = Mouse.getEventDWheel();
+            if(wheel != 0) scroll(wheel);
+            if(Mouse.getEventButtonState()) handleMouse(Mouse.getEventButton(), hit);
+        }
+    }
+
+    public void handleMouse(int button, HitResult hit) {
+        if (hit == null) return;
+
+        if (button == 0) {
+            level.setBlock(hit.x, hit.y, hit.z, Blocks.AIR);
+        } else if (button == 1) {
+            int x = hit.x;
+            int y = hit.y;
+            int z = hit.z;
+
+            if (hit.face == 0) y--;
+            if (hit.face == 1) y++;
+            if (hit.face == 2) z--;
+            if (hit.face == 3) z++;
+            if (hit.face == 4) x--;
+            if (hit.face == 5) x++;
+
+            level.setBlock(x, y, z, selectedBlock);
+        }
+    }
+
     public void tick() {
-        // Store previous position
+        if(debug) onGround = true;
+
         this.prevX = this.x;
         this.prevY = this.y;
         this.prevZ = this.z;
@@ -90,64 +133,40 @@ public class Player {
         float forward = 0.0F;
         float vertical = 0.0F;
 
-        // Reset the position of the player
-        if (Keyboard.isKeyDown(Keyboard.KEY_R)) { // R
-            resetPosition();
+        if (Keyboard.isKeyDown(Keyboard.KEY_R)) resetPosition();
+
+        if (Keyboard.isKeyDown(Keyboard.KEY_W)) forward--;
+        if (Keyboard.isKeyDown(Keyboard.KEY_S)) forward++;
+        if (Keyboard.isKeyDown(Keyboard.KEY_A)) vertical--;
+        if (Keyboard.isKeyDown(Keyboard.KEY_D)) vertical++;
+        
+        if ((Keyboard.isKeyDown(Keyboard.KEY_SPACE))) {
+            if (this.onGround) this.motionY = 0.12F;
         }
 
-        // Player movement
-        if (Keyboard.isKeyDown(Keyboard.KEY_UP) || Keyboard.isKeyDown(Keyboard.KEY_W)) { // Up, W
-            forward--;
-        }
-        if (Keyboard.isKeyDown(Keyboard.KEY_DOWN) || Keyboard.isKeyDown(Keyboard.KEY_S)) { // Down, S
-            forward++;
-        }
-        if (Keyboard.isKeyDown(Keyboard.KEY_LEFT) || Keyboard.isKeyDown(Keyboard.KEY_A)) { // Left, A
-            vertical--;
-        }
-        if (Keyboard.isKeyDown(Keyboard.KEY_RIGHT) || Keyboard.isKeyDown(Keyboard.KEY_D)) {  // Right, D
-            vertical++;
-        }
-        if ((Keyboard.isKeyDown(Keyboard.KEY_SPACE) || Keyboard.isKeyDown(Keyboard.KEY_LMETA))) { // Space, Windows Key
-            if (this.onGround) {
-                this.motionY = 0.12F;
-            }
-        }
+        float speed = this.onGround ? 0.02F : 0.005F;
+        if(Keyboard.isKeyDown(Keyboard.KEY_LSHIFT)) speed *= 2;
+        moveRelative(vertical, forward, speed);
 
-        // Add motion to the player using keyboard input
-        moveRelative(vertical, forward, this.onGround ? 0.02F : 0.005F);
-
-        // Apply gravity motion
         this.motionY -= 0.005D;
 
-        // Move the player using the motion
         move(this.motionX, this.motionY, this.motionZ);
 
-        // Decrease motion
         this.motionX *= 0.91F;
         this.motionY *= 0.98F;
         this.motionZ *= 0.91F;
 
-        // Decrease motion on ground
         if (this.onGround) {
             this.motionX *= 0.8F;
             this.motionZ *= 0.8F;
         }
     }
 
-    /**
-     * Move player relative in level with collision check
-     *
-     * @param x Relative x
-     * @param y Relative y
-     * @param z Relative z
-     */
     public void move(double x, double y, double z) {
         double prevX = x;
         double prevY = y;
         double prevZ = z;
 
-        // Get surrounded tiles
         List<AABB> aABBs = this.level.getCubes(this.boundingBox.expand(x, y, z));
 
         // Check for Y collision
@@ -176,20 +195,11 @@ public class Player {
         if (prevY != y) this.motionY = 0.0D;
         if (prevZ != z) this.motionZ = 0.0D;
 
-        // Move the actual player position
         this.x = (this.boundingBox.minX + this.boundingBox.maxX) / 2.0D;
         this.y = this.boundingBox.minY + 1.62D;
         this.z = (this.boundingBox.minZ + this.boundingBox.maxZ) / 2.0D;
     }
 
-
-    /**
-     * Add motion to the player in the facing direction with given speed
-     *
-     * @param x     Motion to add on X axis
-     * @param z     Motion to add on Z axis
-     * @param speed Strength of the added motion
-     */
     private void moveRelative(float x, float z, float speed) {
         float distance = x * x + z * z;
 
@@ -202,7 +212,6 @@ public class Player {
         x *= distance;
         z *= distance;
 
-        // Calculate sin and cos of player rotation
         double sin = Math.sin(Math.toRadians(this.yRotation));
         double cos = Math.cos(Math.toRadians(this.yRotation));
 
