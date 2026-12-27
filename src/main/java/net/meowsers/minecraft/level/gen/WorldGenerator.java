@@ -72,7 +72,7 @@ public class WorldGenerator {
 				
 				for(int y = 0; y < height; y++) {
 					int blockY = y * STEP;
-					densityMap[x][y][z] = getDensity(blockX, blockY, blockZ, elevation, mountain);
+					densityMap[x][y][z] = getDensity(blockX, blockY, blockX, elevation, mountain);
 				}
 			}
 		}
