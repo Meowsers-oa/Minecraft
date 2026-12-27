@@ -62,7 +62,7 @@ public class Minecraft implements Runnable {
         glDepthFunc(GL_LEQUAL);
 
         // Create level and player (Has to be in main thread)
-        this.level = new Level(256, 64, 256);
+        this.level = new Level(256, 128, 256);
         this.levelRenderer = new LevelRenderer(this.level);
         this.player = new Player(this.level);
 

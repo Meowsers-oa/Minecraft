@@ -202,11 +202,8 @@ public class Player {
     private void moveRelative(float x, float z, float speed) {
         float distance = x * x + z * z;
 
-        // Stop moving if too slow
-        if (distance < 0.01F)
-            return;
+        if (distance < 0.01F) return;
 
-        // Apply speed to relative movement
         distance = speed / (float) Math.sqrt(distance);
         x *= distance;
         z *= distance;
@@ -214,7 +211,6 @@ public class Player {
         double sin = Math.sin(Math.toRadians(this.yRotation));
         double cos = Math.cos(Math.toRadians(this.yRotation));
 
-        // Move the player in facing direction
         this.motionX += x * cos - z * sin;
         this.motionZ += z * cos + x * sin;
     }
