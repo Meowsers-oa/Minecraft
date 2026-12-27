@@ -1,5 +1,7 @@
 package net.meowsers.minecraft.level;
 
+import net.meowsers.minecraft.Mathz;
+import net.meowsers.minecraft.level.gen.WorldGenerator;
 import net.meowsers.minecraft.physics.AABB;
 
 import java.io.DataInputStream;
@@ -20,6 +22,7 @@ public class Level {
     private final int[] lightDepths;
 
     private final ArrayList<LevelListener> levelListeners = new ArrayList<>();
+    private final WorldGenerator generator;
 
     public Level(int width, int height, int depth) {
         this.width = width;
@@ -28,20 +31,12 @@ public class Level {
 
         this.blocks = new Block[width * height * depth];
         this.lightDepths = new int[width * depth];
-
-        int surface = height * 2 / 3;
-        for (int x = 0; x < width; x++) {
-            for (int y = 0; y < height; y++) {
-                for (int z = 0; z < depth; z++) {
-                    int index = (y * this.depth + z) * this.width + x;
-
-                    if(y == surface) blocks[index] = Blocks.GRASS;
-                    else if(y < surface) blocks[index] = Blocks.COBBLESTONE;
-                    else blocks[index] = Blocks.AIR;
-                }
-            }
-        }
-
+        this.generator = new WorldGenerator();
+        generate(55);
+    }
+    
+    public void generate(long seed) {
+    	this.generator.generate(this, seed);
         calcLightDepths(0, 0, width, depth);
     }
 
@@ -117,13 +112,8 @@ public class Level {
         float dark = 0.8F;
         float light = 1.0F;
 
-        if (x < 0 || y < 0 || z < 0 || x >= this.width || y >= this.height || z >= this.depth) {
-            return light;
-        }
-
-        if (y < this.lightDepths[x + z * this.width]) {
-            return dark;
-        }
+        if (x < 0 || y < 0 || z < 0 || x >= this.width || y >= this.height || z >= this.depth) return light;
+        if (y < this.lightDepths[x + z * this.width]) return dark;
 
         return light;
     }
@@ -173,8 +163,14 @@ public class Level {
             levelListener.blockChanged(x, y, z);
         }
     }
+    
+    public void setBlockNoUpdate(int x, int y, int z, Block block) {
+    	blocks[Mathz.levelIndex(this, x, y, z)] = block;
+    }
 
     public void addListener(LevelListener levelListener) {
         this.levelListeners.add(levelListener);
     }
+    
+    public WorldGenerator getGenerator() { return this.generator; }
 }

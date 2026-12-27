@@ -1,0 +1,41 @@
+package net.meowsers.minecraft.level.gen;
+
+import net.meowsers.minecraft.Mathz;
+import net.meowsers.minecraft.level.Blocks;
+import net.meowsers.minecraft.level.Level;
+
+public class WorldGenerator {
+	private Level level;
+	private long seed;
+	private int[][] heights;
+
+	private PerlinNoise terrainNoise;
+	
+	public void generate(Level level, long seed) {
+		this.seed = seed;
+		this.level = level;
+		this.heights = new int[level.width][level.depth];
+		Mathz.setRandomSeed(seed);
+		
+		this.terrainNoise = new PerlinNoise(seed, 72, 1);
+		
+		terrainPass();
+		
+	}
+	
+	private void terrainPass() {
+		for(int x = 0; x < level.width; x++) {
+			for(int z = 0; z < level.depth; z++) {
+				float sample = (float) terrainNoise.sample(x, z);
+				heights[x][z] = (int) Math.floor(27 + sample * 5);
+				for(int y = 0; y < level.height; y++) {
+					if(heights[x][z] >= y) level.setBlockNoUpdate(x, y, z, Blocks.STONE);
+					else level.setBlockNoUpdate(x, y, z, Blocks.AIR);
+				}
+			} 
+		}
+	}
+	
+	public int getHeightAt(int x, int z) { return this.heights[x][z]; }
+	
+}

@@ -227,23 +227,18 @@ public class Minecraft implements Runnable {
         glFog(GL_FOG_COLOR, this.fogColor);
         glDisable(GL_FOG);
 
-        // Discard the transparent pixels in leaves and plants before writing depth.
         glEnable(GL_ALPHA_TEST);
         glAlphaFunc(GL_GREATER, 0f);
 
-        // Render bright blocks
         this.levelRenderer.render(0);
 
-        // Enable fog to render shadow
         glEnable(GL_FOG);
 
-        // Render dark blocks in shadow
         this.levelRenderer.render(1);
 
         glDisable(GL_ALPHA_TEST);
         glDisable(GL_TEXTURE_2D);
 
-        // Render the actual hit
         if (this.hitResult != null) {
             this.levelRenderer.renderHit(this.hitResult);
         }
@@ -257,4 +252,6 @@ public class Minecraft implements Runnable {
     public static void main(String[] args) {
         new Minecraft().run();
     }
+    
+    public Level getLevel() { return this.level; }
 }

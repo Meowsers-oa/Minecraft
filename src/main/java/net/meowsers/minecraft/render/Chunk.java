@@ -40,7 +40,7 @@ public class Chunk {
     }
 
     public void rebuild(int layer) {
-        if (rebuiltThisFrame == 2) {
+        if (rebuiltThisFrame >= 16) {
             return;
         }
 
