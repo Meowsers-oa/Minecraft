@@ -12,7 +12,7 @@ public class Mathz {
 		return (y * level.depth + z) * level.width + x;
 	}
 
-	public static double lerp(double a, double b, double t) {
+	public static float lerp(float a, float b, float t) {
 		return a + (b - a) * t;
 	}
 	
