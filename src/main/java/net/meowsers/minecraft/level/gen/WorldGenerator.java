@@ -4,42 +4,44 @@ import net.meowsers.minecraft.Mathz;
 import net.meowsers.minecraft.level.Blocks;
 import net.meowsers.minecraft.level.Level;
 
+// Great resource: https://github.com/frankischilling/minecraft-c/blob/main/docs/reference/density.md
+
 public class WorldGenerator {
-	private Level level;
-	private long seed;
+	private final Level level;
 	private int[][] heights;
 
 	private PerlinNoise heightNoise;
-	private PerlinNoise mountainNoise;
+	private PerlinNoise roughnessNoise;
+
 	private PerlinNoise terrainNoise;
-	private PerlinNoise continentNoise;
-	private PerlinNoise warpX;
-	private PerlinNoise warpZ;
+	private PerlinNoise secondaryNoise;
+	private PerlinNoise selectorNoise;
 	
-	private static final int STEP = 4;
+	private static final int HORIZONTAL_STEP = 4;
+	private static final int VERTICAL_STEP = 8;
 	private float[][][] densityMap;
 	
-	public void generate(Level level, long seed) {
-		this.seed = seed;
-		this.level = level;
+	public WorldGenerator(Level level) { this.level = level;}
+	
+	public void generate(long seed) {
 		this.heights = new int[level.width][level.depth];
 		Mathz.setRandomSeed(seed);
 		
-		this.heightNoise = new PerlinNoise(seed, 72, 3);
-		this.mountainNoise = new PerlinNoise(seed + 1, 128, 2);
-		this.warpX = new PerlinNoise(seed + 2, 48, 2);
-		this.warpZ = new PerlinNoise(seed + 3, 48, 2);
-		this.terrainNoise = new PerlinNoise(seed + 4, 32 , 3); 
-		this.continentNoise = new PerlinNoise(seed + 5, 32 , 3); 
+		this.heightNoise = new PerlinNoise(seed, 128, 4); // 192
+		this.roughnessNoise = new PerlinNoise(seed + 1, 86 , 3); // 128
+ 	
+		this.terrainNoise = new PerlinNoise(seed + 2, 112, 3); // 96
+		this.secondaryNoise = new PerlinNoise(seed + 3, 48, 4); // 96
+		this.selectorNoise = new PerlinNoise(seed + 4, 48, 4); // 48
 		
 		generateDensityMap();
 		
 		terrainPass();
-		
+		surfacePass();
+		new DecorationPass(this.level, this).generate(seed);
 	}
 	
 	
-
 	private void terrainPass() {
 		for(int x = 0; x < level.width; x++) {
 			for(int z = 0; z < level.depth; z++) {
@@ -55,24 +57,37 @@ public class WorldGenerator {
 		}
 	}
 	
+	private void surfacePass() {
+		for(int x = 0; x < level.width; x++) {
+			for(int z = 0; z < level.depth; z++) {
+				int dirtDepth = Math.round(Mathz.random.nextFloat(3.2f, 4.7f));
+				
+				for(int y = heights[x][z]; y > heights[x][z] - dirtDepth; y--) {
+					if(y == heights[x][z]) level.setBlockNoUpdate(x, y, z, Blocks.GRASS);
+					else level.setBlockNoUpdate(x, y, z, Blocks.DIRT);
+				}
+			}
+		}
+	}
+	
 	private void generateDensityMap() {
-		int width = level.width / STEP + 1;
-		int height = level.height / STEP + 1;
-		int depth = level.depth / STEP + 1;
+		int width = level.width / HORIZONTAL_STEP + 1;
+		int height = level.height / VERTICAL_STEP + 1;
+		int depth = level.depth / HORIZONTAL_STEP + 1;
 		
 		densityMap = new float[width][height][depth];
 		
 		for(int x = 0; x < width; x++) {
 			for(int z = 0; z < depth; z++) {
-				int blockX = x * STEP;
-				int blockZ = z * STEP;
+				int blockX = x * HORIZONTAL_STEP;
+				int blockZ = z * HORIZONTAL_STEP;
 				
-				float mountain = getMountain(blockX, blockZ);
-				float elevation = getHeight(blockX, blockZ, mountain);
+				float elevation = getHeight(blockX, blockZ);
+				float roughness = getRoughness(blockX, blockZ);
 				
 				for(int y = 0; y < height; y++) {
-					int blockY = y * STEP;
-					densityMap[x][y][z] = getDensity(blockX, blockY, blockX, elevation, mountain);
+					int blockY = y * VERTICAL_STEP;
+					densityMap[x][y][z] = getDensity(blockX, blockY, blockZ, elevation, roughness);
 				}
 			}
 		}
@@ -87,13 +102,13 @@ public class WorldGenerator {
 	}
 	
 	private float getInterpolatedDensity(int x, int y, int z) {
-		int gridX = x / STEP;
-		int gridY = y / STEP;
-		int gridZ = z / STEP;
+		int gridX = x / HORIZONTAL_STEP;
+		int gridY = y / VERTICAL_STEP;
+		int gridZ = z / HORIZONTAL_STEP;
 		
-		float progressX = (x & STEP) / (float) STEP;
-		float progressY = (y & STEP) / (float) STEP;
-		float progressZ = (z & STEP) / (float) STEP;
+		float progressX = (x % HORIZONTAL_STEP) / (float) HORIZONTAL_STEP;
+		float progressY = (y % VERTICAL_STEP) / (float) VERTICAL_STEP;
+		float progressZ = (z % HORIZONTAL_STEP) / (float) HORIZONTAL_STEP;
 		
 		float bottom = interpolateLayer(gridX, gridY, gridZ, progressX, progressZ);
 		float top = interpolateLayer(gridX, gridY + 1, gridZ, progressX, progressZ);
@@ -101,35 +116,37 @@ public class WorldGenerator {
 		return Mathz.lerp(bottom, top, progressY);
 	}
 	
-	// Get mountain intensity
-	private float getMountain(int x, int z) {
-		float mountain = (float) mountainNoise.sample(x, z);
-		return Math.clamp(mountain * 5, 0f, 1f);
+	// Get the estimated terrain elevation
+	private float getHeight(int x, int z) {
+		float height = (float) heightNoise.sample(x, z);
+		return 64 + height * 32;
 	}
 	
-	// Get estimated height
-	private float getHeight(int x, int z, float mountain) {
-		float offsetX = (float) warpX.sample(x, z) * 15;
-		float offsetZ = (float) warpZ.sample(x, z) * 15;
-		
-		float height = (float) heightNoise.sample(x + offsetX, z + offsetZ);
-		float continent = (float) continentNoise.sample(x, z) * 40;
-		
-		float hills = height * (5 + mountain * 30);
-		float elevation = mountain * mountain * 32;
-		
-		return 59 + continent + hills + elevation;
+	private float getRoughness(int x, int z) {
+		float roughness = (float) roughnessNoise.sample(x, z);
+		return Math.clamp(roughness * 2 + 0.5f, 0f, 1f);
 	}
 	
-	private float getDensity(int x, int y, int z, float height, float mountain) {
-		float gradient = height - y;
-		if(gradient > 0) gradient *= 1.5f;
-		float strength = 5 + mountain * 25;
-		float terrain = (float) terrainNoise.sample(x, y * 2, z);
-		return gradient + terrain * strength;
+	private float getShape(int x, int y, int z, float roughness) {
+		float terrain = (float) terrainNoise.sample(x, y * 0.45f, z);
+		float detail = (float) secondaryNoise.sample(x, y * 1.35f, z);
+		float selector = (float) selectorNoise.sample(x, y * 0.5f, z);
+
+		float rise = Math.clamp((terrain + selector * 0.28f) * 3.2f, 0f, 1f);
+		float plateau = rise * (12 + 24 * roughness);
+		float detailStrength = 8 + 20 * roughness * rise;
+
+		return plateau + detail * detailStrength + terrain * 7;
 	}
-	
-	
+
+	private float getDensity(int x, int y, int z, float height, float roughness) {
+		float baseHeight = 64 + (height - 64) * 0.65f;
+		float gradient = baseHeight - y;
+		if(gradient > 0) gradient *= 2;
+
+		return gradient + getShape(x, y, z, roughness);
+	}
+
 	public int getHeightAt(int x, int z) { return this.heights[x][z]; }
 	
 }

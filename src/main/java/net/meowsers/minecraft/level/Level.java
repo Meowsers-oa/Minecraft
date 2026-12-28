@@ -31,12 +31,12 @@ public class Level {
 
         this.blocks = new Block[width * height * depth];
         this.lightDepths = new int[width * depth];
-        this.generator = new WorldGenerator();
+        this.generator = new WorldGenerator(this);
         generate(55);
     }
     
     public void generate(long seed) {
-    	this.generator.generate(this, seed);
+    	this.generator.generate(seed);
         calcLightDepths(0, 0, width, depth);
     }
 
@@ -94,18 +94,18 @@ public class Level {
         }
     }
 
-    public Block blockAt(int x, int y, int z) {
+    public Block getBlock(int x, int y, int z) {
         if(x < 0 || y < 0 || z < 0 || x >= width || y >= height || z >= depth) return Blocks.AIR;
         return blocks[(y * depth + z) * width + x];
     }
 
     public boolean isSolidBlock(int x, int y, int z) {
-        Block block = blockAt(x, y, z);
+        Block block = getBlock(x, y, z);
         return block != Blocks.AIR && !block.isCross();
     }
 
     public boolean isLightBlocker(int x, int y, int z) {
-        return !blockAt(x, y, z).isTransparent();
+        return !getBlock(x, y, z).isTransparent();
     }
 
     public float getBrightness(int x, int y, int z) {
@@ -165,6 +165,7 @@ public class Level {
     }
     
     public void setBlockNoUpdate(int x, int y, int z, Block block) {
+    	if(isOutOfBounds(x, y, z)) return;
     	blocks[Mathz.levelIndex(this, x, y, z)] = block;
     }
 
@@ -173,4 +174,7 @@ public class Level {
     }
     
     public WorldGenerator getGenerator() { return this.generator; }
+    public boolean isOutOfBounds(int x, int y, int z) {
+    	return x < 0 || y < 0 || z < 0 || x >= this.width || y >= this.height || z >= this.depth;
+    }
 }

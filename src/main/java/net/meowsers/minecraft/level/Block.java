@@ -93,7 +93,7 @@ public class Block {
 
         // Layer 0 draws lit faces, layer 1 draws faces in shadow.
         // Render bottom face
-        if (level.blockAt(x, y - 1, z).isTransparent()) {
+        if (level.getBlock(x, y - 1, z).isTransparent()) {
             float brightness = level.getBrightness(x, y - 1, z) * shadeY;
 
             if (shadow == (brightness < shadeY)) {
@@ -110,7 +110,7 @@ public class Block {
         }
 
         // Render top face
-        if (level.blockAt(x, y + 1, z).isTransparent()) {
+        if (level.getBlock(x, y + 1, z).isTransparent()) {
             float brightness = level.getBrightness(x, y + 1, z) * shadeY;
 
             if (shadow == (brightness < shadeY)) {
@@ -132,7 +132,7 @@ public class Block {
         maxV = minV + 1f / 16;
 
         // Render side faces Z
-        if (level.blockAt(x, y, z - 1).isTransparent()) {
+        if (level.getBlock(x, y, z - 1).isTransparent()) {
             float brightness = level.getBrightness(x, y, z - 1) * shadeZ;
 
             if (shadow == (brightness < shadeZ)) {
@@ -147,7 +147,7 @@ public class Block {
                 tessellator.vertex(minX, minY, minZ);
             }
         }
-        if (level.blockAt(x, y, z + 1).isTransparent()) {
+        if (level.getBlock(x, y, z + 1).isTransparent()) {
             float brightness = level.getBrightness(x, y, z + 1) * shadeZ;
 
             if (shadow == (brightness < shadeZ)) {
@@ -164,7 +164,7 @@ public class Block {
         }
 
         // Render side faces X
-        if (level.blockAt(x - 1, y, z).isTransparent()) {
+        if (level.getBlock(x - 1, y, z).isTransparent()) {
             float brightness = level.getBrightness(x - 1, y, z) * shadeX;
 
             if (shadow == (brightness < shadeX)) {
@@ -179,7 +179,7 @@ public class Block {
                 tessellator.vertex(minX, minY, maxZ);
             }
         }
-        if (level.blockAt(x + 1, y, z).isTransparent()) {
+        if (level.getBlock(x + 1, y, z).isTransparent()) {
             float brightness = level.getBrightness(x + 1, y, z) * shadeX;
 
             if (shadow == (brightness < shadeX)) {

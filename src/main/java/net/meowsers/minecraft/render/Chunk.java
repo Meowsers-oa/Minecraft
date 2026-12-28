@@ -57,7 +57,7 @@ public class Chunk {
         for (int x = this.minX; x < this.maxX; ++x) {
             for (int y = this.minY; y < this.maxY; ++y) {
                 for (int z = this.minZ; z < this.maxZ; ++z) {
-                    Block block = level.blockAt(x, y, z);
+                    Block block = level.getBlock(x, y, z);
                     if(block != Blocks.AIR) block.render(TESSELLATOR, level, layer, x, y, z);
                 }
             }
