@@ -27,12 +27,12 @@ public class WorldGenerator {
 		this.heights = new int[level.width][level.depth];
 		Mathz.setRandomSeed(seed);
 		
-		this.heightNoise = new PerlinNoise(seed, 128, 4); // 192
-		this.roughnessNoise = new PerlinNoise(seed + 1, 86 , 3); // 128
+		this.heightNoise = new PerlinNoise(seed, 128, 4);
+		this.roughnessNoise = new PerlinNoise(seed + 1, 86 , 3);
  	
-		this.terrainNoise = new PerlinNoise(seed + 2, 112, 3); // 96
-		this.secondaryNoise = new PerlinNoise(seed + 3, 48, 4); // 96
-		this.selectorNoise = new PerlinNoise(seed + 4, 48, 4); // 48
+		this.terrainNoise = new PerlinNoise(seed + 2, 112, 03);
+		this.secondaryNoise = new PerlinNoise(seed + 3, 48, 4);
+		this.selectorNoise = new PerlinNoise(seed + 4, 48, 4);
 		
 		generateDensityMap();
 		

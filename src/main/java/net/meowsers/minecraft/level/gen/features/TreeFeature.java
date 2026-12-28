@@ -20,7 +20,7 @@ public class TreeFeature extends Feature {
 		leafLayer(x, y + height - 1, z, LEAVES_RADIUS, false);
 		leafLayer(x, y + height, z, LEAVES_RADIUS - 1, false);
 		leafLayer(x, y + height + 1, z, LEAVES_RADIUS - 1, true);
-		
+
 		for(int currentY = y; currentY < y + height; currentY++) {
 			level.setBlockNoUpdate(x, currentY, z, Blocks.LOG);
 		}
@@ -29,8 +29,11 @@ public class TreeFeature extends Feature {
 	private void leafLayer(int x, int y, int z, int radius, boolean skipCorners) {
 	    for (int offsetX = -radius; offsetX <= radius; offsetX++) {
 	        for (int offsetZ = -radius; offsetZ <= radius; offsetZ++) {
-	            if (skipCorners && Math.abs(offsetX) == radius && Math.abs(offsetZ) == radius) continue;
-	            
+	            if(Math.abs(offsetX) == radius && Math.abs(offsetZ) == radius) {
+	                if(skipCorners) continue;
+	                if(Mathz.random.nextInt(2) == 1) continue;
+	            }
+
 	            level.setBlockNoUpdate(x + offsetX, y, z + offsetZ, Blocks.LEAVES);
 	        }
 	    }

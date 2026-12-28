@@ -1,6 +1,7 @@
 package net.meowsers.minecraft.level.gen;
 
 import net.meowsers.minecraft.Mathz;
+import net.meowsers.minecraft.level.Block;
 import net.meowsers.minecraft.level.Blocks;
 import net.meowsers.minecraft.level.Level;
 import net.meowsers.minecraft.level.gen.features.TreeFeature;
@@ -9,9 +10,13 @@ public class DecorationPass {
 	private final Level level;
 	private final WorldGenerator mainGenerator;
 	
-	private static final int GRASS_CHANCE = 30;
-	private static final int FLOWER_CHANCE = 80;
-	private static final int TREE_CHANCE = 250;
+	// I'm pulling these numbers straight out of my ass btw
+	// The chances are: 1 in N
+	private static final int GRASS_CHANCE = 15;
+	private static final int GRASS_PATCH_CHANCE = 250;
+	private static final int FLOWER_CHANCE = 200;
+	private static final int FLOWER_PATCH_CHANCE = 500;
+	private static final int TREE_CHANCE = 350;
 	
 	public DecorationPass(Level level, WorldGenerator generator) { this.level = level; this.mainGenerator = generator; }
 	
@@ -23,7 +28,9 @@ public class DecorationPass {
 				
 				if(Mathz.random.nextInt(GRASS_CHANCE) == 1) placeGrass(x, y, z);
 				if(Mathz.random.nextInt(FLOWER_CHANCE) == 1) placeFlower(x, y, z);
+				if(Mathz.random.nextInt(FLOWER_PATCH_CHANCE) == 1) placePatch(x, z, 5, 18, Blocks.ROSE, Blocks.DANDELION);
 				if(Mathz.random.nextInt(TREE_CHANCE) == 1) placeTree(x, y, z);
+				if(Mathz.random.nextInt(GRASS_PATCH_CHANCE) == 1) placePatch(x, z, 7, 45, Blocks.TALL_GRASS);
 			}
 		}
 	}
@@ -47,6 +54,25 @@ public class DecorationPass {
 		new TreeFeature(this.level).place(x, y, z);
 	}
 
-	
+	private void placePatch(int x, int z, int radius, int attempts, Block... blocks) {
+		for(int i = 0; i < attempts; i++) {
+			// Favors blocks closer to the center
+			int offsetX = Mathz.random.nextInt(radius + 1) - Mathz.random.nextInt(radius + 1);
+			int offsetZ = Mathz.random.nextInt(radius + 1) - Mathz.random.nextInt(radius + 1);
+			
+			int blockX = x + offsetX;
+			int blockZ = z + offsetZ;
+			
+			if(this.level.isOutOfBounds(blockX, 0, blockZ)) continue;
+			
+			int blockY = this.mainGenerator.getHeightAt(blockX, blockZ) + 1;
+			if(!canGenerate(blockX, blockY, blockZ)) continue;
+			if(this.level.getBlock(blockX, blockY, blockZ) != Blocks.AIR) continue;
+			
+	        Block block = blocks[Mathz.random.nextInt(blocks.length)];
+	        level.setBlockNoUpdate(blockX, blockY, blockZ, block);
+			
+		}
+	}
 	
 }
