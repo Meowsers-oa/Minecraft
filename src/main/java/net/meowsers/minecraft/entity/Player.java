@@ -1,5 +1,6 @@
 package net.meowsers.minecraft.entity;
 
+import net.meowsers.minecraft.Mathz;
 import net.meowsers.minecraft.level.Block;
 import net.meowsers.minecraft.level.Blocks;
 import net.meowsers.minecraft.level.Level;
@@ -72,7 +73,7 @@ public class Player {
     public void handleKeyPress(int key) {
         if(key == Keyboard.KEY_RETURN) level.save();
         if(key == Keyboard.KEY_G) debug = !debug;
-        if(key == Keyboard.KEY_B) level.generate(new Random().nextLong());
+        if(key == Keyboard.KEY_B) { level.setSeed(new Random().nextLong()); level.generate(); }
         
         if(key < Keyboard.KEY_1 || key > Keyboard.KEY_9) return;
 

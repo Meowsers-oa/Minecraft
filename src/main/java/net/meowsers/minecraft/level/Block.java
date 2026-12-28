@@ -4,29 +4,30 @@ import net.meowsers.minecraft.render.Tessellator;
 
 public class Block {
 	private final int id;
-	private final int texId;
-	private int endTexId;
+	private final int[] texIds;
 	private final String name;
 
 	private int tint = 0xffffff;
+	private int topTint = 0xffffff;
 	private boolean transparent = false;
 	private boolean crossTex = false;
 
-	public Block(int id, int texId, String name) {
+	public Block(int id, int[] texIds, String name) {
 		this.id = id;
-		this.texId = texId;
-		this.endTexId = texId;
+		this.texIds = texIds;
 		this.name = name;
 	}
 
 	public int id() { return this.id; }
-	public int texId() { return this.texId; }
-	public int endTexId() { return this.endTexId; }
+	public int texId() { return this.texIds[0]; }
+	public int topTexId() { return this.texIds.length > 1 ? this.texIds[1] : texId(); }
+	public int bottomTexId() { return this.texIds.length > 2 ? this.texIds[2] : topTexId(); }
+	public int getTopTint() { return this.topTint; }
 	public int getTint() { return this.tint; }
 	public String name() { return this.name; }
 
-	public Block ends(int texId) { this.endTexId = texId; return this; }
-	public Block tint(int tint) { this.tint = tint; return this; }
+	public Block tintTop(int tint) { this.topTint = tint; return this; }
+	public Block tint(int tint) { this.tint = tint; return tintTop(tint); }
 
 	public Block transparent() { this.transparent = true; return this; }
 	public boolean isTransparent() { return this.transparent; }
@@ -34,7 +35,7 @@ public class Block {
 	public Block cross() { this.crossTex = true; return transparent(); }
 	public boolean isCross() { return this.crossTex; }
 
-	private void color(Tessellator tessellator, float brightness) {
+	private void color(Tessellator tessellator, float brightness, int tint) {
 		float red = (tint >> 16 & 255) / 255f;
 		float green = (tint >> 8 & 255) / 255f;
 		float blue = (tint & 255) / 255f;
@@ -70,14 +71,14 @@ public class Block {
         if(isCross()) {
             float brightness = level.getBrightness(x, y, z);
             if(shadow != (brightness < 1f)) return;
-            color(tessellator, brightness);
+            color(tessellator, brightness, tint);
             renderCross(tessellator, x, y, z);
             return;
         }
 
-        float minU = (endTexId % 16) / 16f;
+        float minU = (bottomTexId() % 16) / 16f;
         float maxU = minU + 1f / 16;
-        float minV = (endTexId / 16) / 16f;
+        float minV = (bottomTexId() / 16) / 16f;
         float maxV = minV + 1f / 16;
 
         float shadeX = 0.6f;
@@ -97,7 +98,7 @@ public class Block {
             float brightness = level.getBrightness(x, y - 1, z) * shadeY;
 
             if (shadow == (brightness < shadeY)) {
-                color(tessellator, brightness);
+                color(tessellator, brightness, tint);
                 tessellator.texture(minU, maxV);
                 tessellator.vertex(minX, minY, maxZ);
                 tessellator.texture(minU, minV);
@@ -114,7 +115,12 @@ public class Block {
             float brightness = level.getBrightness(x, y + 1, z) * shadeY;
 
             if (shadow == (brightness < shadeY)) {
-                color(tessellator, brightness);
+                minU = (topTexId() % 16) / 16f;
+                maxU = minU + 1f / 16;
+                minV = (topTexId() / 16) / 16f;
+                maxV = minV + 1f / 16;
+
+                color(tessellator, brightness, topTint);
                 tessellator.texture(maxU, maxV);
                 tessellator.vertex(maxX, maxY, maxZ);
                 tessellator.texture(maxU, minV);
@@ -126,9 +132,9 @@ public class Block {
             }
         }
 
-        minU = (texId % 16) / 16f;
+        minU = (texId() % 16) / 16f;
         maxU = minU + 1f / 16;
-        minV = (texId / 16) / 16f;
+        minV = (texId() / 16) / 16f;
         maxV = minV + 1f / 16;
 
         // Render side faces Z
@@ -136,7 +142,7 @@ public class Block {
             float brightness = level.getBrightness(x, y, z - 1) * shadeZ;
 
             if (shadow == (brightness < shadeZ)) {
-                color(tessellator, brightness);
+                color(tessellator, brightness, tint);
                 tessellator.texture(maxU, minV);
                 tessellator.vertex(minX, maxY, minZ);
                 tessellator.texture(minU, minV);
@@ -151,7 +157,7 @@ public class Block {
             float brightness = level.getBrightness(x, y, z + 1) * shadeZ;
 
             if (shadow == (brightness < shadeZ)) {
-                color(tessellator, brightness);
+                color(tessellator, brightness, tint);
                 tessellator.texture(minU, minV);
                 tessellator.vertex(minX, maxY, maxZ);
                 tessellator.texture(minU, maxV);
@@ -168,7 +174,7 @@ public class Block {
             float brightness = level.getBrightness(x - 1, y, z) * shadeX;
 
             if (shadow == (brightness < shadeX)) {
-                color(tessellator, brightness);
+                color(tessellator, brightness, tint);
                 tessellator.texture(maxU, minV);
                 tessellator.vertex(minX, maxY, maxZ);
                 tessellator.texture(minU, minV);
@@ -183,7 +189,7 @@ public class Block {
             float brightness = level.getBrightness(x + 1, y, z) * shadeX;
 
             if (shadow == (brightness < shadeX)) {
-                color(tessellator, brightness);
+                color(tessellator, brightness, tint);
                 tessellator.texture(minU, maxV);
                 tessellator.vertex(maxX, minY, maxZ);
                 tessellator.texture(maxU, maxV);

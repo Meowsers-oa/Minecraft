@@ -1,5 +1,7 @@
 package net.meowsers.minecraft.level.gen;
 
+import java.util.Random;
+
 import net.meowsers.minecraft.Mathz;
 import net.meowsers.minecraft.level.Blocks;
 import net.meowsers.minecraft.level.Level;
@@ -17,19 +19,14 @@ public class WorldGenerator {
 	private PerlinNoise secondaryNoise;
 	private PerlinNoise selectorNoise;
 	
-	private PerlinNoise caveNoise;
-	private PerlinNoise secondaryCaveNoise;
-	private PerlinNoise entranceNoise;
-	
-	private static final float CAVE_WIDTH = 0.85f;
-	private static final float ENTRANCE_THRESHOLD = 0.32f;
 	private static final int HORIZONTAL_STEP = 4;
 	private static final int VERTICAL_STEP = 8;
 	private float[][][] densityMap;
 	
 	public WorldGenerator(Level level) { this.level = level;}
 	
-	public void generate(long seed) {
+	public void generate() {
+		long seed = this.level.getSeed();
 		this.heights = new int[level.width][level.depth];
 		Mathz.setRandomSeed(seed);
 		
@@ -39,16 +36,13 @@ public class WorldGenerator {
 		this.terrainNoise = new PerlinNoise(seed + 2, 112, 03);
 		this.secondaryNoise = new PerlinNoise(seed + 3, 48, 4);
 		this.selectorNoise = new PerlinNoise(seed + 4, 48, 4);
-		this.caveNoise = new PerlinNoise(seed + 5, 36, 2);
-		this.secondaryCaveNoise = new PerlinNoise(seed + 6, 42, 2);
-		this.entranceNoise = new PerlinNoise(seed + 7, 48, 2);
 		
 		generateDensityMap();
 		
 		terrainPass();
 		surfacePass();
-		cavesPass();
-		new DecorationPass(this.level, this).generate(seed);
+		new CavePass(this.level, this).generate();
+		new DecorationPass(this.level, this).generate();
 	}
 	
 	
@@ -79,29 +73,7 @@ public class WorldGenerator {
 			}
 		}
 	}
-	
-	private void cavesPass() {
-		for(int x = 0; x < level.width; x++) {
-			for(int z = 0; z < level.depth; z++) {
-				int height = getHeightAt(x, z);
-				boolean entrance = entranceNoise.sample(x, z) > ENTRANCE_THRESHOLD;
 
-				for(int y = 1; y <= height; y++) {
-					float width = CAVE_WIDTH;
-					if(!entrance) width *= Math.min(1f, (height - y) / 8f);
-
-					double first = caveNoise.sample(x, y * 1.6, z);
-					if(Math.abs(first) >= width) continue;
-
-					double second = secondaryCaveNoise.sample(x, y * 1.6, z);
-					if(first * first + second * second < width * width) level.setBlockNoUpdate(x, y, z, Blocks.AIR);
-				}
-			}
-		}
-	}
-	
-	
-	
 	
 	
 	private void generateDensityMap() {

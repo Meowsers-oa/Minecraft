@@ -23,6 +23,8 @@ public class Level {
 
     private final ArrayList<LevelListener> levelListeners = new ArrayList<>();
     private final WorldGenerator generator;
+    
+    private long seed = 55;
 
     public Level(int width, int height, int depth) {
         this.width = width;
@@ -32,11 +34,11 @@ public class Level {
         this.blocks = new Block[width * height * depth];
         this.lightDepths = new int[width * depth];
         this.generator = new WorldGenerator(this);
-        generate(55);
+        generate();
     }
     
-    public void generate(long seed) {
-    	this.generator.generate(seed);
+    public void generate() {
+    	this.generator.generate();
         calcLightDepths(0, 0, width, depth);
 
         for (LevelListener levelListener : this.levelListeners) {
@@ -181,4 +183,7 @@ public class Level {
     public boolean isOutOfBounds(int x, int y, int z) {
     	return x < 0 || y < 0 || z < 0 || x >= this.width || y >= this.height || z >= this.depth;
     }
+    
+    public void setSeed(long seed) { this.seed = seed; } 
+    public long getSeed() { return this.seed; }
 }

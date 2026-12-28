@@ -55,12 +55,12 @@ public class Gui {
 		}
 
 		// Top face
-		float topU = (block.endTexId() % 16) * TILE;
-		float topV = (block.endTexId() / 16) * TILE;
+		float topU = (block.topTexId() % 16) * TILE;
+		float topV = (block.topTexId() / 16) * TILE;
 		Renderer2D.drawQuad(
 				TERRAIN,
 				topU, topV, topU + TILE, topV + TILE,
-				1.0f, tint,
+				1.0f, block.getTopTint(),
 
 				x,		y - 18,
 				x + 18, y - 9,

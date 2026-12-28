@@ -13,14 +13,14 @@ public class DecorationPass {
 	// I'm pulling these numbers straight out of my ass btw
 	// The chances are: 1 in N
 	private static final int GRASS_CHANCE = 15;
-	private static final int GRASS_PATCH_CHANCE = 250;
+	private static final int GRASS_PATCH_CHANCE = 200;
 	private static final int FLOWER_CHANCE = 200;
 	private static final int FLOWER_PATCH_CHANCE = 500;
 	private static final int TREE_CHANCE = 350;
 	
 	public DecorationPass(Level level, WorldGenerator generator) { this.level = level; this.mainGenerator = generator; }
 	
-	public void generate(long seed) {
+	public void generate() {
 		for(int x = 0; x < level.width; x++) {
 			for(int z = 0; z < level.depth; z++) {
 				
@@ -28,9 +28,9 @@ public class DecorationPass {
 				
 				if(Mathz.random.nextInt(GRASS_CHANCE) == 1) placeGrass(x, y, z);
 				if(Mathz.random.nextInt(FLOWER_CHANCE) == 1) placeFlower(x, y, z);
-				if(Mathz.random.nextInt(FLOWER_PATCH_CHANCE) == 1) placePatch(x, z, 5, 18, Blocks.ROSE, Blocks.DANDELION);
+				if(Mathz.random.nextInt(FLOWER_PATCH_CHANCE) == 1) placePatch(x, z, 5, 9, Blocks.ROSE, Blocks.DANDELION);
 				if(Mathz.random.nextInt(TREE_CHANCE) == 1) placeTree(x, y, z);
-				if(Mathz.random.nextInt(GRASS_PATCH_CHANCE) == 1) placePatch(x, z, 7, 45, Blocks.TALL_GRASS);
+				if(Mathz.random.nextInt(GRASS_PATCH_CHANCE) == 1) placePatch(x, z, 7, 18, Blocks.TALL_GRASS);
 			}
 		}
 	}
