@@ -38,6 +38,10 @@ public class Level {
     public void generate(long seed) {
     	this.generator.generate(seed);
         calcLightDepths(0, 0, width, depth);
+
+        for (LevelListener levelListener : this.levelListeners) {
+            levelListener.allChanged();
+        }
     }
 
     public void load() {

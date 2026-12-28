@@ -17,6 +17,9 @@ public class WorldGenerator {
 	private PerlinNoise secondaryNoise;
 	private PerlinNoise selectorNoise;
 	
+	private PerlinNoise caveNoise;
+	
+	private static final float CAVE_THRESHOLD = 0.3f;
 	private static final int HORIZONTAL_STEP = 4;
 	private static final int VERTICAL_STEP = 8;
 	private float[][][] densityMap;
@@ -33,11 +36,13 @@ public class WorldGenerator {
 		this.terrainNoise = new PerlinNoise(seed + 2, 112, 03);
 		this.secondaryNoise = new PerlinNoise(seed + 3, 48, 4);
 		this.selectorNoise = new PerlinNoise(seed + 4, 48, 4);
+		this.caveNoise = new PerlinNoise(seed + 5, 32, 4);
 		
 		generateDensityMap();
 		
 		terrainPass();
 		surfacePass();
+		cavesPass();
 		new DecorationPass(this.level, this).generate(seed);
 	}
 	
@@ -69,6 +74,22 @@ public class WorldGenerator {
 			}
 		}
 	}
+	
+	private void cavesPass() {
+		for(int x = 0; x < level.width; x++) {
+			for(int z = 0; z < level.depth; z++) {
+				for(int y = 0; y < getHeightAt(x, z); y++) {
+					float sample = (float) caveNoise.sample(x, y, z);
+					sample = Math.clamp(sample * 1.2f, 0f, 1f);
+					if(sample < CAVE_THRESHOLD) level.setBlockNoUpdate(x, y, z, Blocks.AIR);
+				}
+			}
+		}
+	}
+	
+	
+	
+	
 	
 	private void generateDensityMap() {
 		int width = level.width / HORIZONTAL_STEP + 1;
