@@ -27,10 +27,10 @@ public class DecorationPass {
 				int y = this.mainGenerator.getHeightAt(x, z) + 1;
 				
 				if(Mathz.random.nextInt(GRASS_CHANCE) == 1) placeGrass(x, y, z);
-				if(Mathz.random.nextInt(FLOWER_CHANCE) == 1) placeFlower(x, y, z);
-				if(Mathz.random.nextInt(FLOWER_PATCH_CHANCE) == 1) placePatch(x, z, 5, 9, Blocks.ROSE, Blocks.DANDELION);
-				if(Mathz.random.nextInt(TREE_CHANCE) == 1) placeTree(x, y, z);
-				if(Mathz.random.nextInt(GRASS_PATCH_CHANCE) == 1) placePatch(x, z, 7, 18, Blocks.TALL_GRASS);
+				else if(Mathz.random.nextInt(FLOWER_CHANCE) == 1) placeFlower(x, y, z);
+				else if(Mathz.random.nextInt(FLOWER_PATCH_CHANCE) == 1) placePatch(x, z, 5, 9, Blocks.ROSE, Blocks.DANDELION);
+				else if(Mathz.random.nextInt(TREE_CHANCE) == 1) placeTree(x, y, z);
+				else if(Mathz.random.nextInt(GRASS_PATCH_CHANCE) == 1) placePatch(x, z, 7, 18, Blocks.TALL_GRASS);
 			}
 		}
 	}

@@ -1,7 +1,5 @@
 package net.meowsers.minecraft.level.gen;
 
-import java.util.Random;
-
 import net.meowsers.minecraft.Mathz;
 import net.meowsers.minecraft.level.Blocks;
 import net.meowsers.minecraft.level.Level;
@@ -39,10 +37,16 @@ public class WorldGenerator {
 		
 		generateDensityMap();
 		
+		WaterPass waterPass = new WaterPass(this.level, this);
+
 		terrainPass();
+		waterPass.deepenLakes();
 		surfacePass();
 		new CavePass(this.level, this).generate();
+		new OrePass(this.level, this).generate();
+		waterPass.generate();
 		new DecorationPass(this.level, this).generate();
+		bedrockPass();
 	}
 	
 	
@@ -74,6 +78,14 @@ public class WorldGenerator {
 		}
 	}
 
+	private void bedrockPass() {
+		for(int x = 0; x < level.width; x++) {
+			for(int z = 0; z < level.depth; z++) {
+				level.setBlockNoUpdate(x, 0, z, Blocks.BEDROCK);
+			}
+		}
+	}
+	
 	
 	
 	private void generateDensityMap() {
@@ -153,6 +165,7 @@ public class WorldGenerator {
 		return gradient + getShape(x, y, z, roughness);
 	}
 
+	void setHeightAt(int x, int z, int height) { this.heights[x][z] = height; }
 	public int getHeightAt(int x, int z) { return this.heights[x][z]; }
 	
 }

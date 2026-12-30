@@ -1,4 +1,4 @@
-package net.meowsers.minecraft.level.gen;
+ package net.meowsers.minecraft.level.gen;
 
 import java.util.Random;
 

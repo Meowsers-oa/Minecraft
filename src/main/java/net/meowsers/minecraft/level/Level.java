@@ -3,6 +3,7 @@ package net.meowsers.minecraft.level;
 import net.meowsers.minecraft.Mathz;
 import net.meowsers.minecraft.level.gen.WorldGenerator;
 import net.meowsers.minecraft.physics.AABB;
+import net.meowsers.minecraft.physics.Direction;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -107,7 +108,7 @@ public class Level {
 
     public boolean isSolidBlock(int x, int y, int z) {
         Block block = getBlock(x, y, z);
-        return block != Blocks.AIR && !block.isCross();
+        return block != Blocks.AIR && block != Blocks.WATER && !block.isCross();
     }
 
     public boolean isLightBlocker(int x, int y, int z) {
@@ -182,6 +183,18 @@ public class Level {
     public WorldGenerator getGenerator() { return this.generator; }
     public boolean isOutOfBounds(int x, int y, int z) {
     	return x < 0 || y < 0 || z < 0 || x >= this.width || y >= this.height || z >= this.depth;
+    }
+    
+    public Block[] getNeighboringBlocks(int x, int y, int z) {
+    	Block[] neighboringBlocks = new Block[6];
+    	int i = 0;
+    	for(Direction direction : Direction.values()) {
+    		i++;
+    		Block block = getBlock(x + direction.offsetX, y + direction.offsetY, z + direction.offsetZ);
+    		neighboringBlocks[i] = block;
+    	}
+    	
+    	return neighboringBlocks;
     }
     
     public void setSeed(long seed) { this.seed = seed; } 

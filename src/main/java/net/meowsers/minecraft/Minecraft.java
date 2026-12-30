@@ -29,8 +29,8 @@ public class Minecraft implements Runnable {
 
     private final FloatBuffer fogColor = BufferUtils.createFloatBuffer(4);
 
-    private final int width = 1024;
-    private final int height = 768;
+    private final int width = (int) Math.round(1280 * 1.3);
+    private final int height = (int) Math.round(720 * 1.3);
 
     private final IntBuffer selectBuffer = BufferUtils.createIntBuffer(2000);
     private HitResult hitResult;
@@ -234,7 +234,10 @@ public class Minecraft implements Runnable {
 
 //        glEnable(GL_FOG);
 
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         this.levelRenderer.render(1);
+        glDisable(GL_BLEND);
 
         glDisable(GL_ALPHA_TEST);
         glDisable(GL_TEXTURE_2D);

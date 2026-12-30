@@ -95,7 +95,7 @@ public class Player {
     }
 
     public void scroll(int wheel) {
-        int count = Blocks.count() - 1;
+        int count = Blocks.BLOCKS.size() - 1;
         int slot = selectedBlock.id() - Integer.signum(wheel);
         if (slot < 1) slot = count;
         if (slot > count) slot = 1;

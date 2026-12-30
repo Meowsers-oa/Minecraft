@@ -139,7 +139,7 @@ public class LevelRenderer implements LevelListener {
                             glPushName(face);
 
                             this.tessellator.init();
-                            block.renderFace(this.tessellator, x, y, z, face);
+                            block.renderFace(this.tessellator, level, x, y, z, face);
                             this.tessellator.flush();
 
                             glPopName();
@@ -167,7 +167,7 @@ public class LevelRenderer implements LevelListener {
             glBindTexture(GL_TEXTURE_2D, Chunk.TEXTURE);
             block.renderCross(tessellator, hitResult.x, hitResult.y, hitResult.z);
         } else {
-            block.renderFace(tessellator, hitResult.x, hitResult.y, hitResult.z, hitResult.face);
+            block.renderFace(tessellator, level, hitResult.x, hitResult.y, hitResult.z, hitResult.face);
         }
         this.tessellator.flush();
         glDisable(GL_TEXTURE_2D);
