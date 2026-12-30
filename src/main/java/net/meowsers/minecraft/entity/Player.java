@@ -1,5 +1,6 @@
 package net.meowsers.minecraft.entity;
 
+import net.meowsers.minecraft.Mathz;
 import net.meowsers.minecraft.level.Block;
 import net.meowsers.minecraft.level.Blocks;
 import net.meowsers.minecraft.level.Level;
@@ -10,6 +11,7 @@ import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
 import java.util.List;
+import java.util.Random;
 
 public class Player {
 
@@ -20,8 +22,7 @@ public class Player {
     public double motionX, motionY, motionZ;
     public float xRotation, yRotation;
 
-    private boolean onGround;
-    private boolean debug;
+    private boolean onGround, debug;
     public static final int PAGE_SIZE = 5;
     private Block selectedBlock = Blocks.STONE;
 
@@ -30,7 +31,7 @@ public class Player {
     public Player(Level level) {
         this.level = level;
 
-        resetPosition();
+        setPosition(level.width / 2, level.getGenerator().getHeightAt(level.width / 2, level.width / 2) + 3, level.depth / 2);
     }
 
     private void setPosition(float x, float y, float z) {
@@ -72,9 +73,16 @@ public class Player {
     public void handleKeyPress(int key) {
         if(key == Keyboard.KEY_RETURN) level.save();
         if(key == Keyboard.KEY_G) debug = !debug;
+        if(key == Keyboard.KEY_B) { level.setSeed(new Random().nextLong()); level.generate(); }
+        
+        if(key < Keyboard.KEY_1 || key > Keyboard.KEY_9) return;
 
-        // LWJGL numbers the top row consecutively from 1 through 0 and minus.
-        if(key >= Keyboard.KEY_1 && key <= Keyboard.KEY_MINUS) selectedBlock = Blocks.fromId(key - Keyboard.KEY_1 + 1);
+        boolean command = Keyboard.isKeyDown(Keyboard.KEY_LMETA) || Keyboard.isKeyDown(Keyboard.KEY_RMETA);
+        int number = key - Keyboard.KEY_1 + 1;
+        if(!command && number > PAGE_SIZE) return;
+
+        Block block = command ? Blocks.fromId((number - 1) * PAGE_SIZE + 1) : getBlockInSlot(number);
+        if(block != Blocks.AIR) selectedBlock = block;
     }
 
     public int getSelectedSlot() {
@@ -87,7 +95,7 @@ public class Player {
     }
 
     public void scroll(int wheel) {
-        int count = Blocks.count() - 1;
+        int count = Blocks.BLOCKS.size() - 1;
         int slot = selectedBlock.id() - Integer.signum(wheel);
         if (slot < 1) slot = count;
         if (slot > count) slot = 1;
@@ -148,7 +156,9 @@ public class Player {
         if(Keyboard.isKeyDown(Keyboard.KEY_LSHIFT)) speed *= 2;
         moveRelative(vertical, forward, speed);
 
-        this.motionY -= 0.005D;
+        if(debug && Keyboard.isKeyDown(Keyboard.KEY_LMENU)) {
+            if(this.motionY < 0) this.motionY = 0;
+        } else this.motionY -= 0.005D;
 
         move(this.motionX, this.motionY, this.motionZ);
 
@@ -169,28 +179,18 @@ public class Player {
 
         List<AABB> aABBs = this.level.getCubes(this.boundingBox.expand(x, y, z));
 
-        // Check for Y collision
-        for (AABB abb : aABBs) {
-            y = abb.clipYCollide(this.boundingBox, y);
-        }
+        for (AABB abb : aABBs) y = abb.clipYCollide(this.boundingBox, y);
+        
         this.boundingBox.move(0.0F, y, 0.0F);
 
-        // Check for X collision
-        for (AABB aABB : aABBs) {
-            x = aABB.clipXCollide(this.boundingBox, x);
-        }
+        for (AABB aABB : aABBs) x = aABB.clipXCollide(this.boundingBox, x);
         this.boundingBox.move(x, 0.0F, 0.0F);
 
-        // Check for Z collision
-        for (AABB aABB : aABBs) {
-            z = aABB.clipZCollide(this.boundingBox, z);
-        }
+        for (AABB aABB : aABBs) z = aABB.clipZCollide(this.boundingBox, z);
         this.boundingBox.move(0.0F, 0.0F, z);
 
-        // Update on ground state
         this.onGround = prevY != y && prevY < 0.0F;
 
-        // Stop motion on collision
         if (prevX != x) this.motionX = 0.0D;
         if (prevY != y) this.motionY = 0.0D;
         if (prevZ != z) this.motionZ = 0.0D;
@@ -203,11 +203,8 @@ public class Player {
     private void moveRelative(float x, float z, float speed) {
         float distance = x * x + z * z;
 
-        // Stop moving if too slow
-        if (distance < 0.01F)
-            return;
+        if (distance < 0.01F) return;
 
-        // Apply speed to relative movement
         distance = speed / (float) Math.sqrt(distance);
         x *= distance;
         z *= distance;
@@ -215,7 +212,6 @@ public class Player {
         double sin = Math.sin(Math.toRadians(this.yRotation));
         double cos = Math.cos(Math.toRadians(this.yRotation));
 
-        // Move the player in facing direction
         this.motionX += x * cos - z * sin;
         this.motionZ += z * cos + x * sin;
     }

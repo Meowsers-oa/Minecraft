@@ -29,8 +29,8 @@ public class Minecraft implements Runnable {
 
     private final FloatBuffer fogColor = BufferUtils.createFloatBuffer(4);
 
-    private final int width = 1024;
-    private final int height = 768;
+    private final int width = (int) Math.round(1280 * 1.3);
+    private final int height = (int) Math.round(720 * 1.3);
 
     private final IntBuffer selectBuffer = BufferUtils.createIntBuffer(2000);
     private HitResult hitResult;
@@ -62,7 +62,7 @@ public class Minecraft implements Runnable {
         glDepthFunc(GL_LEQUAL);
 
         // Create level and player (Has to be in main thread)
-        this.level = new Level(256, 64, 256);
+        this.level = new Level(256, 128, 256);
         this.levelRenderer = new LevelRenderer(this.level);
         this.player = new Player(this.level);
 
@@ -220,35 +220,33 @@ public class Minecraft implements Runnable {
 
         setupCamera(partialTicks);
 
-        glEnable(GL_FOG);
-        glFogi(GL_FOG_MODE, GL_LINEAR);
-        glFogf(GL_FOG_START, -10);
-        glFogf(GL_FOG_END, 20);
-        glFog(GL_FOG_COLOR, this.fogColor);
-        glDisable(GL_FOG);
+//        glEnable(GL_FOG);
+//        glFogi(GL_FOG_MODE, GL_LINEAR);
+//        glFogf(GL_FOG_START, -10);
+//        glFogf(GL_FOG_END, 20);
+//        glFog(GL_FOG_COLOR, this.fogColor);
+//        glDisable(GL_FOG);
 
-        // Discard the transparent pixels in leaves and plants before writing depth.
         glEnable(GL_ALPHA_TEST);
         glAlphaFunc(GL_GREATER, 0f);
 
-        // Render bright blocks
         this.levelRenderer.render(0);
 
-        // Enable fog to render shadow
-        glEnable(GL_FOG);
+//        glEnable(GL_FOG);
 
-        // Render dark blocks in shadow
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         this.levelRenderer.render(1);
+        glDisable(GL_BLEND);
 
         glDisable(GL_ALPHA_TEST);
         glDisable(GL_TEXTURE_2D);
 
-        // Render the actual hit
         if (this.hitResult != null) {
             this.levelRenderer.renderHit(this.hitResult);
         }
 
-        glDisable(GL_FOG);
+//        glDisable(GL_FOG);
 
         Gui.render(width, height, player);
         Display.update(false);
@@ -257,4 +255,6 @@ public class Minecraft implements Runnable {
     public static void main(String[] args) {
         new Minecraft().run();
     }
+    
+    public Level getLevel() { return this.level; }
 }

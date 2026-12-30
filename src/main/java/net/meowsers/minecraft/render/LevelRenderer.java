@@ -128,7 +128,7 @@ public class LevelRenderer implements LevelListener {
                 for (int z = minZ; z < maxZ; z++) {
                     glPushName(z);
 
-                    Block block = level.blockAt(x, y, z);
+                    Block block = level.getBlock(x, y, z);
                     if (block != Blocks.AIR) {
 
                         glPushName(0);
@@ -139,7 +139,7 @@ public class LevelRenderer implements LevelListener {
                             glPushName(face);
 
                             this.tessellator.init();
-                            block.renderFace(this.tessellator, x, y, z, face);
+                            block.renderFace(this.tessellator, level, x, y, z, face);
                             this.tessellator.flush();
 
                             glPopName();
@@ -160,14 +160,14 @@ public class LevelRenderer implements LevelListener {
         glBlendFunc(GL_SRC_ALPHA, GL_ONE);
         glColor4f(1.0f, 1.0f, 1.0f, (float) Math.sin(System.currentTimeMillis() / 100.0) * 0.2f + 0.4f);
 
-        Block block = level.blockAt(hitResult.x, hitResult.y, hitResult.z);
+        Block block = level.getBlock(hitResult.x, hitResult.y, hitResult.z);
         this.tessellator.init();
         if(block.isCross()) {
             glEnable(GL_TEXTURE_2D);
             glBindTexture(GL_TEXTURE_2D, Chunk.TEXTURE);
             block.renderCross(tessellator, hitResult.x, hitResult.y, hitResult.z);
         } else {
-            block.renderFace(tessellator, hitResult.x, hitResult.y, hitResult.z, hitResult.face);
+            block.renderFace(tessellator, level, hitResult.x, hitResult.y, hitResult.z, hitResult.face);
         }
         this.tessellator.flush();
         glDisable(GL_TEXTURE_2D);

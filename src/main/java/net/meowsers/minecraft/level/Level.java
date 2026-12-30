@@ -1,6 +1,9 @@
 package net.meowsers.minecraft.level;
 
+import net.meowsers.minecraft.Mathz;
+import net.meowsers.minecraft.level.gen.WorldGenerator;
 import net.meowsers.minecraft.physics.AABB;
+import net.meowsers.minecraft.physics.Direction;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -20,6 +23,9 @@ public class Level {
     private final int[] lightDepths;
 
     private final ArrayList<LevelListener> levelListeners = new ArrayList<>();
+    private final WorldGenerator generator;
+    
+    private long seed = 55;
 
     public Level(int width, int height, int depth) {
         this.width = width;
@@ -28,21 +34,17 @@ public class Level {
 
         this.blocks = new Block[width * height * depth];
         this.lightDepths = new int[width * depth];
-
-        int surface = height * 2 / 3;
-        for (int x = 0; x < width; x++) {
-            for (int y = 0; y < height; y++) {
-                for (int z = 0; z < depth; z++) {
-                    int index = (y * this.depth + z) * this.width + x;
-
-                    if(y == surface) blocks[index] = Blocks.GRASS;
-                    else if(y < surface) blocks[index] = Blocks.COBBLESTONE;
-                    else blocks[index] = Blocks.AIR;
-                }
-            }
-        }
-
+        this.generator = new WorldGenerator(this);
+        generate();
+    }
+    
+    public void generate() {
+    	this.generator.generate();
         calcLightDepths(0, 0, width, depth);
+
+        for (LevelListener levelListener : this.levelListeners) {
+            levelListener.allChanged();
+        }
     }
 
     public void load() {
@@ -99,31 +101,26 @@ public class Level {
         }
     }
 
-    public Block blockAt(int x, int y, int z) {
+    public Block getBlock(int x, int y, int z) {
         if(x < 0 || y < 0 || z < 0 || x >= width || y >= height || z >= depth) return Blocks.AIR;
         return blocks[(y * depth + z) * width + x];
     }
 
     public boolean isSolidBlock(int x, int y, int z) {
-        Block block = blockAt(x, y, z);
-        return block != Blocks.AIR && !block.isCross();
+        Block block = getBlock(x, y, z);
+        return block != Blocks.AIR && block != Blocks.WATER && !block.isCross();
     }
 
     public boolean isLightBlocker(int x, int y, int z) {
-        return !blockAt(x, y, z).isTransparent();
+        return !getBlock(x, y, z).isTransparent();
     }
 
     public float getBrightness(int x, int y, int z) {
         float dark = 0.8F;
         float light = 1.0F;
 
-        if (x < 0 || y < 0 || z < 0 || x >= this.width || y >= this.height || z >= this.depth) {
-            return light;
-        }
-
-        if (y < this.lightDepths[x + z * this.width]) {
-            return dark;
-        }
+        if (x < 0 || y < 0 || z < 0 || x >= this.width || y >= this.height || z >= this.depth) return light;
+        if (y < this.lightDepths[x + z * this.width]) return dark;
 
         return light;
     }
@@ -173,8 +170,33 @@ public class Level {
             levelListener.blockChanged(x, y, z);
         }
     }
+    
+    public void setBlockNoUpdate(int x, int y, int z, Block block) {
+    	if(isOutOfBounds(x, y, z)) return;
+    	blocks[Mathz.levelIndex(this, x, y, z)] = block;
+    }
 
     public void addListener(LevelListener levelListener) {
         this.levelListeners.add(levelListener);
     }
+    
+    public WorldGenerator getGenerator() { return this.generator; }
+    public boolean isOutOfBounds(int x, int y, int z) {
+    	return x < 0 || y < 0 || z < 0 || x >= this.width || y >= this.height || z >= this.depth;
+    }
+    
+    public Block[] getNeighboringBlocks(int x, int y, int z) {
+    	Block[] neighboringBlocks = new Block[6];
+    	int i = 0;
+    	for(Direction direction : Direction.values()) {
+    		i++;
+    		Block block = getBlock(x + direction.offsetX, y + direction.offsetY, z + direction.offsetZ);
+    		neighboringBlocks[i] = block;
+    	}
+    	
+    	return neighboringBlocks;
+    }
+    
+    public void setSeed(long seed) { this.seed = seed; } 
+    public long getSeed() { return this.seed; }
 }
