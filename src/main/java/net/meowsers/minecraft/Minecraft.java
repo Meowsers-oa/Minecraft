@@ -3,7 +3,7 @@ package net.meowsers.minecraft;
 import net.meowsers.minecraft.entity.Player;
 import net.meowsers.minecraft.level.Level;
 import net.meowsers.minecraft.physics.HitResult;
-import net.meowsers.minecraft.render.Chunk;
+import net.meowsers.minecraft.render.ChunkRenderer;
 import net.meowsers.minecraft.render.Gui;
 import net.meowsers.minecraft.render.LevelRenderer;
 
@@ -91,9 +91,9 @@ public class Minecraft implements Runnable {
 
                 // Loop if a second passed
                 while (System.currentTimeMillis() >= lastTime + 1000L) {
-                    System.out.println(frames + " fps, " + Chunk.updates);
+                    System.out.println(frames + " fps, " + ChunkRenderer.updates);
 
-                    Chunk.updates = 0;
+                    ChunkRenderer.updates = 0;
 
                     // Increase last time printed and reset frame counter
                     lastTime += 1000L;

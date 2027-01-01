@@ -16,7 +16,7 @@ public class LevelRenderer implements LevelListener {
 
     private final Tessellator tessellator;
     private final Level level;
-    private final Chunk[] chunks;
+    private final ChunkRenderer[] chunkRenderers;
 
     private final int chunkAmountX;
     private final int chunkAmountY;
@@ -28,14 +28,14 @@ public class LevelRenderer implements LevelListener {
         this.tessellator = new Tessellator();
         this.level = level;
 
-        // Calculate amount of chunks of level
+        // Calculate amount of chunkRenderers of level
         this.chunkAmountX = level.width / CHUNK_SIZE;
         this.chunkAmountY = level.height / CHUNK_SIZE;
         this.chunkAmountZ = level.depth / CHUNK_SIZE;
 
-        this.chunks = new Chunk[this.chunkAmountX * this.chunkAmountY * this.chunkAmountZ];
+        this.chunkRenderers = new ChunkRenderer[this.chunkAmountX * this.chunkAmountY * this.chunkAmountZ];
 
-        // Fill level with chunks
+        // Fill level with chunkRenderers
         for (int x = 0; x < this.chunkAmountX; x++) {
             for (int y = 0; y < this.chunkAmountY; y++) {
                 for (int z = 0; z < this.chunkAmountZ; z++) {
@@ -55,8 +55,8 @@ public class LevelRenderer implements LevelListener {
                     maxChunkZ = Math.min(level.depth, maxChunkZ);
 
                     // Create chunk based on bounds
-                    Chunk chunk = new Chunk(level, minChunkX, minChunkY, minChunkZ, maxChunkX, maxChunkY, maxChunkZ);
-                    this.chunks[(x + y * this.chunkAmountX) * this.chunkAmountZ + z] = chunk;
+                    ChunkRenderer chunkRenderer = new ChunkRenderer(level, minChunkX, minChunkY, minChunkZ, maxChunkX, maxChunkY, maxChunkZ);
+                    this.chunkRenderers[(x + y * this.chunkAmountX) * this.chunkAmountZ + z] = chunkRenderer;
                 }
             }
         }
@@ -64,16 +64,12 @@ public class LevelRenderer implements LevelListener {
 
     public void render(int layer) {
         Frustum frustum = Frustum.getFrustum();
+        ChunkRenderer.rebuiltThisFrame = 0; // Reset global chunk rebuild stats
 
-        // Reset global chunk rebuild stats
-        Chunk.rebuiltThisFrame = 0;
+        for (ChunkRenderer chunkRenderer : this.chunkRenderers) {
+            if (frustum.cubeInFrustum(chunkRenderer.boundingBox)) {
 
-        for (Chunk chunk : this.chunks) {
-
-            // Render if bounding box of chunk is in frustum
-            if (frustum.cubeInFrustum(chunk.boundingBox)) {
-
-                chunk.render(layer);
+                chunkRenderer.render(layer);
             }
         }
     }
@@ -97,13 +93,13 @@ public class LevelRenderer implements LevelListener {
         maxY = Math.min(maxY, this.chunkAmountY - 1);
         maxZ = Math.min(maxZ, this.chunkAmountZ - 1);
 
-        // Mark all chunks as dirty
+        // Mark all chunkRenderers as dirty
         for (int x = minX; x <= maxX; x++) {
             for (int y = minY; y <= maxY; y++) {
                 for (int z = minZ; z <= maxZ; z++) {
-                    Chunk chunk = this.chunks[(x + y * this.chunkAmountX) * this.chunkAmountZ + z];
+                    ChunkRenderer chunkRenderer = this.chunkRenderers[(x + y * this.chunkAmountX) * this.chunkAmountZ + z];
 
-                    chunk.setDirty();
+                    chunkRenderer.setDirty();
                 }
             }
         }
@@ -164,7 +160,7 @@ public class LevelRenderer implements LevelListener {
         this.tessellator.init();
         if(block.isCross()) {
             glEnable(GL_TEXTURE_2D);
-            glBindTexture(GL_TEXTURE_2D, Chunk.TEXTURE);
+            glBindTexture(GL_TEXTURE_2D, ChunkRenderer.TEXTURE);
             block.renderCross(tessellator, hitResult.x, hitResult.y, hitResult.z);
         } else {
             block.renderFace(tessellator, level, hitResult.x, hitResult.y, hitResult.z, hitResult.face);

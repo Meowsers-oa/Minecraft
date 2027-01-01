@@ -4,12 +4,16 @@ import net.meowsers.minecraft.Mathz;
 import net.meowsers.minecraft.level.gen.WorldGenerator;
 import net.meowsers.minecraft.physics.AABB;
 import net.meowsers.minecraft.physics.Direction;
+import net.meowsers.minecraft.render.ChunkRenderer;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -18,12 +22,19 @@ public class Level {
     public final int width;
     public final int height;
     public final int depth;
+    
+    private final Chunk[] chunks;
 
-    private final Block[] blocks;
+    public final int numChunksX;
+    public final int numChunksY;
+    public final int numChunksZ;
+
     private final int[] lightDepths;
 
     private final ArrayList<LevelListener> levelListeners = new ArrayList<>();
     private final WorldGenerator generator;
+    
+    public Set<Object> loadedChunks = new HashSet<>(); 
     
     private long seed = 55;
 
@@ -32,7 +43,15 @@ public class Level {
         this.height = height;
         this.depth = depth;
 
-        this.blocks = new Block[width * height * depth];
+        this.numChunksX = Math.ceilDiv(width, Chunk.SIZE);
+        this.numChunksY = Math.ceilDiv(height, Chunk.SIZE);
+        this.numChunksZ = Math.ceilDiv(depth, Chunk.SIZE);
+
+        this.chunks = new Chunk[numChunksX * numChunksY * numChunksZ];
+
+        for (int i = 0; i < chunks.length; i++) {
+            chunks[i] = new Chunk();
+        }
         this.lightDepths = new int[width * depth];
         this.generator = new WorldGenerator(this);
         generate();
@@ -50,9 +69,17 @@ public class Level {
     public void load() {
         if (!java.nio.file.Files.exists(java.nio.file.Path.of("level.dat"))) return;
         try (DataInputStream dis = new DataInputStream(new GZIPInputStream(new FileInputStream("level.dat")))) {
-            byte[] ids = new byte[blocks.length];
-            dis.readFully(ids);
-            for(int i = 0; i < ids.length; i++) blocks[i] = Blocks.fromId(Byte.toUnsignedInt(ids[i]));
+        	byte[] ids = new byte[width * height * depth];
+        	dis.readFully(ids);
+
+        	for (int y = 0; y < height; y++) {
+        	    for (int z = 0; z < depth; z++) {
+        	        for (int x = 0; x < width; x++) {
+        	            int id = Byte.toUnsignedInt(ids[Mathz.levelIndex(this, x, y, z)]);
+        	            setBlockNoUpdate(x, y, z, Blocks.fromId(id));
+        	        }
+        	    }
+        	}
             calcLightDepths(0, 0, this.width, this.depth);
 
             for (LevelListener levelListener : this.levelListeners) {
@@ -65,15 +92,25 @@ public class Level {
 
     public void save() {
         try (DataOutputStream dos = new DataOutputStream(new GZIPOutputStream(new FileOutputStream("level.dat")))) {
-            byte[] ids = new byte[blocks.length];
-            for(int i = 0; i < ids.length; i++) ids[i] = (byte) blocks[i].id();
+        	byte[] ids = new byte[width * height * depth];
+
+        	for (int y = 0; y < height; y++) {
+        	    for (int z = 0; z < depth; z++) {
+        	        for (int x = 0; x < width; x++) {
+        	            ids[Mathz.levelIndex(this, x, y, z)] =
+        	                (byte) getBlock(x, y, z).id();
+        	        }
+        	    }
+        	}
+
+        	dos.write(ids);
             dos.write(ids);
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    private void calcLightDepths(int minX, int minZ, int maxX, int maxZ) {
+    public void calcLightDepths(int minX, int minZ, int maxX, int maxZ) {
         for (int x = minX; x < minX + maxX; x++) {
             for (int z = minZ; z < minZ + maxZ; z++) {
 
@@ -102,8 +139,10 @@ public class Level {
     }
 
     public Block getBlock(int x, int y, int z) {
-        if(x < 0 || y < 0 || z < 0 || x >= width || y >= height || z >= depth) return Blocks.AIR;
-        return blocks[(y * depth + z) * width + x];
+        if (isOutOfBounds(x, y, z)) return Blocks.AIR;
+
+        Chunk chunk = getChunk(x >> 4, y >> 4, z >> 4);
+        return chunk.getBlock(x & 15, y & 15, z & 15);
     }
 
     public boolean isSolidBlock(int x, int y, int z) {
@@ -157,24 +196,24 @@ public class Level {
     }
 
 
-    public void setBlock(int x, int y, int z, Block block) {
-        if (x < 0 || y < 0 || z < 0 || x >= this.width || y >= this.height || z >= this.depth) {
-            return;
-        }
-
-        this.blocks[(y * this.depth + z) * this.width + x] = block;
-
-        this.calcLightDepths(x, z, 1, 1);
-
-        for (LevelListener levelListener : this.levelListeners) {
-            levelListener.blockChanged(x, y, z);
-        }
-    }
+	public void setBlock(int x, int y, int z, Block block) {
+	    if (isOutOfBounds(x, y, z)) return;
+	
+	    setBlockNoUpdate(x, y, z, block);
+	
+	    calcLightDepths(x, z, 1, 1);
+	
+	    for (LevelListener listener : levelListeners) {
+	        listener.blockChanged(x, y, z);
+	    }
+	}
     
-    public void setBlockNoUpdate(int x, int y, int z, Block block) {
-    	if(isOutOfBounds(x, y, z)) return;
-    	blocks[Mathz.levelIndex(this, x, y, z)] = block;
-    }
+	public void setBlockNoUpdate(int x, int y, int z, Block block) {
+	    if (isOutOfBounds(x, y, z)) return;
+	
+	    Chunk chunk = getChunk(x >> 4, y >> 4, z >> 4);
+	    chunk.setBlock(x & 15, y & 15, z & 15, block);
+	}
 
     public void addListener(LevelListener levelListener) {
         this.levelListeners.add(levelListener);
@@ -199,4 +238,10 @@ public class Level {
     
     public void setSeed(long seed) { this.seed = seed; } 
     public long getSeed() { return this.seed; }
+    
+    public List<LevelListener> getLevelListeners() { return this.levelListeners; }
+    
+    public Chunk getChunk(int x, int y, int z) {
+        return chunks[Mathz.arrayIndex(x, y, z, numChunksX, numChunksZ)];
+    }
 }

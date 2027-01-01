@@ -12,6 +12,10 @@ public class Mathz {
 		return (y * level.depth + z) * level.width + x;
 	}
 
+	public static int arrayIndex(int x, int y, int z, int width, int depth) {
+		return (y * depth + z) * width + x;
+	}
+	
 	public static float lerp(float a, float b, float t) {
 		return a + (b - a) * t;
 	}

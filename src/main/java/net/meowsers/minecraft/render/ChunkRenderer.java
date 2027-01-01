@@ -1,16 +1,19 @@
 package net.meowsers.minecraft.render;
 
 import net.meowsers.minecraft.level.Level;
+import net.meowsers.minecraft.level.LevelListener;
+import net.meowsers.minecraft.Mathz;
 import net.meowsers.minecraft.level.Block;
 import net.meowsers.minecraft.level.Blocks;
 import net.meowsers.minecraft.physics.AABB;
 
 import static org.lwjgl.opengl.GL11.*;
 
-public class Chunk {
+public class ChunkRenderer {
 
     static final int TEXTURE = Textures.loadTexture("/terrain.png", GL_NEAREST);
     private static final Tessellator TESSELLATOR = new Tessellator();
+    public static final int SIZE = 16;
 
     public static int rebuiltThisFrame;
     public static int updates;
@@ -23,8 +26,10 @@ public class Chunk {
 
     private final int lists;
     private boolean dirty = true;
+    
+    private final Block[] blocks = new Block[16 * 16 * 16];
 
-    public Chunk(Level level, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+    public ChunkRenderer(Level level, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
         this.level = level;
 
         this.minX = minX;
@@ -39,10 +44,12 @@ public class Chunk {
         this.boundingBox = new AABB(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
+    
+    
+    
+    
     public void rebuild(int layer) {
-        if (rebuiltThisFrame >= 16) {
-            return;
-        }
+        if (rebuiltThisFrame >= 16) return;
 
         updates++;
         rebuiltThisFrame++;
@@ -83,4 +90,6 @@ public class Chunk {
     public void setDirty() {
         this.dirty = true;
     }
+    
+
 }

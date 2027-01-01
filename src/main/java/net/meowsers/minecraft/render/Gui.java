@@ -5,7 +5,7 @@ import net.meowsers.minecraft.level.Block;
 import net.meowsers.minecraft.level.Blocks;
 
 public class Gui {
-	private static final int TERRAIN = Chunk.TEXTURE;
+	private static final int TERRAIN = ChunkRenderer.TEXTURE;
 	private static final float TILE = 1.0f / 16;
 
 	private Gui() {}
